@@ -130,7 +130,8 @@ export class Face {
   // ---------------------------------------------------------------------------
 
   /**
-   * Set mouth shape preset ('neutral', 'smile', 'frown', 'angry', 'open', 'curious', 'flat', 'sleepy')
+   * Set mouth shape preset ('w'/'cat', 'neutral', 'smile'/'happy', 'frown'/'sad',
+   * 'angry', 'open'/'surprised'/'o', 'curious'/'smirk', 'flat'/'line', 'sleepy')
    * or a custom parametric descriptor.
    * @param {string | object} shape
    * @param {object} [options]
@@ -172,11 +173,11 @@ export class Face {
   }
 
   /**
-   * Display text at center bottom (20% up from bottom) for `duration` ms,
+   * Display a centered bottom neon HUD caption for `duration` ms,
    * optionally playing the talking animation for the duration.
    * Skips if `msg` is empty or omitted.
    * @param {string} msg Text message to display
-   * @param {number} [duration=1000] Display duration in milliseconds
+   * @param {number} [duration=1000] Display duration in milliseconds [50..60000]
    * @param {string} [color] CSS text color (defaults to current face color)
    * @param {boolean} [speak=true] Play talking animation while text is shown
    * @returns {Promise<{ shown: boolean, text?: string, interrupted?: boolean }>}
@@ -310,7 +311,8 @@ export class Face {
 
   /**
    * Subscribe to an engine event ('blink', 'expressionChange', 'animationStart',
-   * 'animationComplete', 'stateChange', 'talkStart', 'talkStop', 'sleep', 'wake', 'warning').
+   * 'animationComplete', 'stateChange', 'talkStart', 'talkStop', 'textStart',
+   * 'textEnd', 'sleep', 'wake', 'warning').
    * @param {string} event
    * @param {Function} callback
    * @returns {this}
