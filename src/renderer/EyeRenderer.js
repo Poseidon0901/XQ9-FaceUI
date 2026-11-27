@@ -103,23 +103,35 @@ export class EyeRenderer {
     const topLift = halfGap * (1 - topFlatten * 0.34);
     const botDrop = halfGap;
 
-    const Ty = midY - topLift;
-    const By = midY + botDrop;
+    // Keep the upper apex strictly above both corners and lower apex strictly below both corners
+    // even under aggressive corner tilts and downward gaze flattening
+    const minCornerY = Math.min(Ly, Ry);
+    const maxCornerY = Math.max(Ly, Ry);
+    const Ty = Math.min(midY - topLift, minCornerY - 2 * eyeSize);
+    const By = Math.max(midY + botDrop, maxCornerY + 2 * eyeSize);
 
     // Control handle geometry: roundness ~0.50 hits ~0.552 cubic Bezier circle constant
     const baseKx = rx * lerp(0.42, 0.72, roundness);
     const kxTop = baseKx + rx * topFlatten * 0.14;
     const kxBot = baseKx;
 
-    const kyTop = topLift * lerp(0.42, 0.72, roundness) * (1 - topFlatten * 0.25);
-    const kyBot = botDrop * lerp(0.42, 0.72, roundness);
+    const kFactorTop = lerp(0.42, 0.72, roundness) * (1 - topFlatten * 0.25);
+    const kFactorBot = lerp(0.42, 0.72, roundness);
+
+    // Scale vertical corner control handles proportionally to each corner's actual distance
+    // to the upper/lower apex. This prevents control points from overshooting past the apex,
+    // which previously created inflection points, wavy indentations, and inward dents on tilted eyes (e.g. Angry, Sad).
+    const kyTopL = (Ly - Ty) * kFactorTop;
+    const kyTopR = (Ry - Ty) * kFactorTop;
+    const kyBotR = (By - Ry) * kFactorBot;
+    const kyBotL = (By - Ly) * kFactorBot;
 
     return [
       `M ${Lx.toFixed(2)},${Ly.toFixed(2)}`,
-      `C ${Lx.toFixed(2)},${(Ly - kyTop).toFixed(2)} ${(cx - kxTop).toFixed(2)},${Ty.toFixed(2)} ${cx.toFixed(2)},${Ty.toFixed(2)}`,
-      `C ${(cx + kxTop).toFixed(2)},${Ty.toFixed(2)} ${Rx.toFixed(2)},${(Ry - kyTop).toFixed(2)} ${Rx.toFixed(2)},${Ry.toFixed(2)}`,
-      `C ${Rx.toFixed(2)},${(Ry + kyBot).toFixed(2)} ${(cx + kxBot).toFixed(2)},${By.toFixed(2)} ${cx.toFixed(2)},${By.toFixed(2)}`,
-      `C ${(cx - kxBot).toFixed(2)},${By.toFixed(2)} ${Lx.toFixed(2)},${(Ly + kyBot).toFixed(2)} ${Lx.toFixed(2)},${Ly.toFixed(2)}`,
+      `C ${Lx.toFixed(2)},${(Ly - kyTopL).toFixed(2)} ${(cx - kxTop).toFixed(2)},${Ty.toFixed(2)} ${cx.toFixed(2)},${Ty.toFixed(2)}`,
+      `C ${(cx + kxTop).toFixed(2)},${Ty.toFixed(2)} ${Rx.toFixed(2)},${(Ry - kyTopR).toFixed(2)} ${Rx.toFixed(2)},${Ry.toFixed(2)}`,
+      `C ${Rx.toFixed(2)},${(Ry + kyBotR).toFixed(2)} ${(cx + kxBot).toFixed(2)},${By.toFixed(2)} ${cx.toFixed(2)},${By.toFixed(2)}`,
+      `C ${(cx - kxBot).toFixed(2)},${By.toFixed(2)} ${Lx.toFixed(2)},${(Ly + kyBotL).toFixed(2)} ${Lx.toFixed(2)},${Ly.toFixed(2)}`,
       'Z',
     ].join(' ');
   }

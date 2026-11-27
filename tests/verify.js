@@ -103,6 +103,47 @@ async function runTests() {
     JSON.stringify({ comp, compSad })
   );
 
+  // 4b. Smooth eye curvature check: verify angry and sad eyes have smooth convex contours without inward dents
+  await face.expression('angry', { duration: 0 });
+  const angryEyeD = stage.querySelector('.neon-face-eye-left')?.getAttribute('d') || '';
+  await face.expression('sad', { duration: 0 });
+  const sadEyeD = stage.querySelector('.neon-face-eye-left')?.getAttribute('d') || '';
+
+  const checkNoConcaveDent = (d) => {
+    const tokens = d.trim().split(/\s+/);
+    let cur = null, i = 0, concaveFound = false;
+    while (i < tokens.length) {
+      const cmd = tokens[i++];
+      if (cmd === 'M') {
+        const [x, y] = tokens[i++].split(',').map(Number);
+        cur = { x, y };
+      } else if (cmd === 'C') {
+        const [p1x, p1y] = tokens[i++].split(',').map(Number);
+        const [p2x, p2y] = tokens[i++].split(',').map(Number);
+        const [x, y] = tokens[i++].split(',').map(Number);
+        const p0 = cur, p1 = { x: p1x, y: p1y }, p2 = { x: p2x, y: p2y }, p3 = { x, y };
+        for (let t = 0.05; t <= 0.95; t += 0.05) {
+          const dx = 3*(1-t)**2 * (p1.x - p0.x) + 6*(1-t)*t * (p2.x - p1.x) + 3*t**2 * (p3.x - p2.x);
+          const dy = 3*(1-t)**2 * (p1.y - p0.y) + 6*(1-t)*t * (p2.y - p1.y) + 3*t**2 * (p3.y - p2.y);
+          const ddx = 6*(1-t) * (p2.x - 2*p1.x + p0.x) + 6*t * (p3.x - 2*p2.x + p1.x);
+          const ddy = 6*(1-t) * (p2.y - 2*p1.y + p0.y) + 6*t * (p3.y - 2*p2.y + p1.y);
+          const cross = dx * ddy - dy * ddx;
+          if (cross / Math.hypot(dx, dy)**3 < -0.001) {
+            concaveFound = true;
+          }
+        }
+        cur = { x, y };
+      }
+    }
+    return !concaveFound;
+  };
+
+  assert(
+    'Angry and Sad eye paths are smooth without concave dents',
+    checkNoConcaveDent(angryEyeD) && checkNoConcaveDent(sadEyeD),
+    JSON.stringify({ angryOk: checkNoConcaveDent(angryEyeD), sadOk: checkNoConcaveDent(sadEyeD) })
+  );
+
   // 5. Eye size & spacing + clamping
   face.setEyeSize(1.4, { duration: 20 });
   face.setEyeSpacing(1.25, { duration: 20 });
