@@ -43,6 +43,8 @@ export class IdleAnimation {
     this.idleModifier.eyeOpenOffset = 0;
     this.idleModifier.earLeftDroop = 0;
     this.idleModifier.earRightDroop = 0;
+    this.idleModifier.whiskerLeftDroop = 0;
+    this.idleModifier.whiskerRightDroop = 0;
   }
 
   /**
@@ -92,6 +94,8 @@ export class IdleAnimation {
         this.idleModifier.eyeOpenOffset = 0;
         this.idleModifier.earLeftDroop = 0;
         this.idleModifier.earRightDroop = 0;
+        this.idleModifier.whiskerLeftDroop = 0;
+        this.idleModifier.whiskerRightDroop = 0;
         return;
       }
     }
@@ -107,6 +111,9 @@ export class IdleAnimation {
     // Gentle cat ear micro-sway + occasional crisp flick
     const earSway = Math.sin(t * 1.1) * 0.025;
     const flickCycle = Math.pow(Math.max(0, Math.sin(t * 0.47)), 28) * 0.14;
+    // Gentle cat whisker micro-twitch & breathing sway
+    const whiskerSway = Math.sin(t * 1.35) * 0.035;
+    const whiskerTwitch = Math.pow(Math.max(0, Math.sin(t * 0.59 + 1.2)), 24) * 0.1;
 
     this.idleModifier.gazeX = (driftX + this._microSaccadeX) * w;
     this.idleModifier.gazeY = (driftY + this._microSaccadeY) * w;
@@ -114,5 +121,7 @@ export class IdleAnimation {
     this.idleModifier.eyeOpenOffset = microOpen * w;
     this.idleModifier.earLeftDroop = (earSway + flickCycle) * w;
     this.idleModifier.earRightDroop = -earSway * w;
+    this.idleModifier.whiskerLeftDroop = (whiskerSway + whiskerTwitch) * w;
+    this.idleModifier.whiskerRightDroop = (whiskerSway - whiskerTwitch * 0.6) * w;
   }
 }

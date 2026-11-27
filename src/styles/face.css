@@ -42,6 +42,10 @@
   vector-effect: none;
 }
 
+.neon-face-whisker {
+  stroke-width: calc(var(--face-stroke-width) * 0.82);
+}
+
 .neon-face-text-wrap {
   --text-rgb: 255, 255, 255;
   --text-duration: 1000ms;

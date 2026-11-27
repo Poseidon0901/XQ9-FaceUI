@@ -1,4 +1,4 @@
-import { DEFAULT_EAR_SHAPE, DEFAULT_EYE_SHAPE, DEFAULT_MOUTH_SHAPE } from './expressions.js';
+import { DEFAULT_EAR_SHAPE, DEFAULT_EYE_SHAPE, DEFAULT_MOUTH_SHAPE, DEFAULT_WHISKER_SHAPE } from './expressions.js';
 
 export const DEFAULT_APPEARANCE = Object.freeze({
   color: '#ffffff',
@@ -21,6 +21,10 @@ function cloneEye(eye) {
 
 function cloneMouth(mouth) {
   return { ...mouth };
+}
+
+function cloneWhisker(whisker) {
+  return { ...whisker };
 }
 
 /**
@@ -57,6 +61,8 @@ export class StateManager {
       eyeSize: 1.0,
       eyeSpacing: 1.0,
       mouth: cloneMouth(DEFAULT_MOUTH_SHAPE),
+      leftWhisker: cloneWhisker(DEFAULT_WHISKER_SHAPE),
+      rightWhisker: cloneWhisker(DEFAULT_WHISKER_SHAPE),
       scale,
       glowIntensity,
       glowRadius,
@@ -85,8 +91,17 @@ export class StateManager {
 
     this.modifiers = {
       blink: { left: 1, right: 1 },
-      idle: { gazeX: 0, gazeY: 0, scaleOffset: 0, eyeOpenOffset: 0, earLeftDroop: 0, earRightDroop: 0 },
-      talk: { openBoost: 0, widthScale: 1, curvatureBoost: 0 },
+      idle: {
+        gazeX: 0,
+        gazeY: 0,
+        scaleOffset: 0,
+        eyeOpenOffset: 0,
+        earLeftDroop: 0,
+        earRightDroop: 0,
+        whiskerLeftDroop: 0,
+        whiskerRightDroop: 0,
+      },
+      talk: { openBoost: 0, widthScale: 1, curvatureBoost: 0, whiskerSpreadBoost: 0 },
     };
 
     this.text = {
@@ -154,6 +169,16 @@ export class StateManager {
         curvature: clamp(current.mouth.curvature + modifiers.talk.curvatureBoost, -1.2, 1.2),
         open: mouthOpen,
       },
+      leftWhisker: {
+        ...current.leftWhisker,
+        droop: current.leftWhisker.droop + (modifiers.idle.whiskerLeftDroop || 0),
+        spread: current.leftWhisker.spread + (modifiers.talk.whiskerSpreadBoost || 0),
+      },
+      rightWhisker: {
+        ...current.rightWhisker,
+        droop: current.rightWhisker.droop + (modifiers.idle.whiskerRightDroop || 0),
+        spread: current.rightWhisker.spread + (modifiers.talk.whiskerSpreadBoost || 0),
+      },
       appearance: {
         color: meta.color,
         glowIntensity: current.glowIntensity,
@@ -196,6 +221,8 @@ export class StateManager {
       leftEye: cloneEye(this.target.leftEye),
       rightEye: cloneEye(this.target.rightEye),
       mouth: cloneMouth(this.target.mouth),
+      leftWhisker: cloneWhisker(this.target.leftWhisker),
+      rightWhisker: cloneWhisker(this.target.rightWhisker),
       text: {
         visible: this.text.visible,
         message: this.text.message,

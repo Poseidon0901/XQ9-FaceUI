@@ -153,6 +153,42 @@
         { "$ref": "#/definitions/mouthShapeObject" }
       ]
     },
+    "whiskerShapeObject": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "length": { "type": "number", "minimum": 0, "maximum": 2.5 },
+        "droop": { "type": "number", "minimum": -1.5, "maximum": 1.5 },
+        "spread": { "type": "number", "minimum": 0.2, "maximum": 2.5 },
+        "angle": { "type": "number", "minimum": -45, "maximum": 45 }
+      }
+    },
+    "whiskerShapeInput": {
+      "oneOf": [
+        { "type": "number", "minimum": 0, "maximum": 2.5 },
+        { "$ref": "#/definitions/whiskerShapeObject" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "minProperties": 1,
+          "properties": {
+            "left": {
+              "oneOf": [
+                { "type": "number", "minimum": 0, "maximum": 2.5 },
+                { "$ref": "#/definitions/whiskerShapeObject" }
+              ]
+            },
+            "right": {
+              "oneOf": [
+                { "type": "number", "minimum": 0, "maximum": 2.5 },
+                { "$ref": "#/definitions/whiskerShapeObject" }
+              ]
+            }
+          }
+        }
+      ]
+    },
     "blinkOptions": {
       "type": "object",
       "additionalProperties": false,
@@ -428,6 +464,24 @@
           "required": false,
           "default": true,
           "schema": { "type": "boolean" }
+        }
+      ]
+    },
+    "setWhiskers": {
+      "method": "setWhiskers",
+      "category": "whiskers",
+      "description": "Set cat whiskers length, droop, spread, angle, or per-cheek configuration.",
+      "async": false,
+      "params": [
+        {
+          "name": "shape",
+          "required": true,
+          "schema": { "$ref": "#/definitions/whiskerShapeInput" }
+        },
+        {
+          "name": "options",
+          "required": false,
+          "schema": { "$ref": "#/definitions/transitionOptions" }
         }
       ]
     },

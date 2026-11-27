@@ -187,6 +187,21 @@ export class Face {
   }
 
   // ---------------------------------------------------------------------------
+  // Whiskers
+  // ---------------------------------------------------------------------------
+
+  /**
+   * Set whiskers parameters (length multiplier, descriptor object, or per-cheek map).
+   * @param {number | object} shape
+   * @param {object} [options]
+   * @returns {this}
+   */
+  setWhiskers(shape, options) {
+    this._controller.setWhiskers(shape, options);
+    return this;
+  }
+
+  // ---------------------------------------------------------------------------
   // Expressions
   // ---------------------------------------------------------------------------
 

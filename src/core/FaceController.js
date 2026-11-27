@@ -59,6 +59,14 @@ export class FaceController {
         Object.assign(this.state.current.rightEye, preset.rightEye);
         Object.assign(this.state.target.mouth, preset.mouth);
         Object.assign(this.state.current.mouth, preset.mouth);
+        if (preset.leftWhisker) {
+          Object.assign(this.state.target.leftWhisker, preset.leftWhisker);
+          Object.assign(this.state.current.leftWhisker, preset.leftWhisker);
+        }
+        if (preset.rightWhisker) {
+          Object.assign(this.state.target.rightWhisker, preset.rightWhisker);
+          Object.assign(this.state.current.rightWhisker, preset.rightWhisker);
+        }
         this.state.meta.expression = normalized;
       }
     }
@@ -650,6 +658,97 @@ export class FaceController {
   }
 
   // ---------------------------------------------------------------------------
+  // Whisker Controls
+  // ---------------------------------------------------------------------------
+
+  _parseWhiskerPatch(input, current) {
+    if (typeof input === 'number') {
+      if (!Number.isFinite(input)) return null;
+      return { length: clamp(input, 0, 2.5) };
+    }
+    if (!input || typeof input !== 'object') return null;
+    const patch = {};
+    if (Number.isFinite(input.length)) patch.length = clamp(input.length, 0, 2.5);
+    if (Number.isFinite(input.droop)) patch.droop = clamp(input.droop, -1.5, 1.5);
+    if (Number.isFinite(input.spread)) patch.spread = clamp(input.spread, 0.2, 2.5);
+    if (Number.isFinite(input.angle)) patch.angle = clamp(input.angle, -45, 45);
+    return Object.keys(patch).length > 0 ? patch : null;
+  }
+
+  /**
+   * Set whisker configuration (numeric length, object descriptor, or { left, right } map).
+   * @param {number | object} shape
+   * @param {object} [options]
+   */
+  setWhiskers(shape, options = {}) {
+    if (this._destroyed) return;
+    this._wakeFromSleepIfNeeded();
+
+    let leftTarget = null;
+    let rightTarget = null;
+
+    if (typeof shape === 'number') {
+      const val = this._requireFiniteNumber('setWhiskers', 'length', shape);
+      if (val === null) return;
+      const length = clamp(val, 0, 2.5);
+      leftTarget = { ...this.state.target.leftWhisker, length };
+      rightTarget = { ...this.state.target.rightWhisker, length };
+    } else if (shape && typeof shape === 'object') {
+      if (shape.left !== undefined || shape.right !== undefined) {
+        if (shape.left) {
+          const p = this._parseWhiskerPatch(shape.left, this.state.target.leftWhisker);
+          if (p) leftTarget = { ...this.state.target.leftWhisker, ...p };
+        }
+        if (shape.right) {
+          const p = this._parseWhiskerPatch(shape.right, this.state.target.rightWhisker);
+          if (p) rightTarget = { ...this.state.target.rightWhisker, ...p };
+        }
+      } else {
+        const patch = this._parseWhiskerPatch(shape, this.state.target.leftWhisker);
+        if (patch) {
+          leftTarget = { ...this.state.target.leftWhisker, ...patch };
+          rightTarget = { ...this.state.target.rightWhisker, ...patch };
+        }
+      }
+    } else {
+      this._warn('setWhiskers', 'Expected a number or object descriptor for whiskers.', shape);
+      return;
+    }
+
+    const duration = this._resolveDuration(options, 240);
+    const easing = this._resolveEasing(options, 'easeOutCubic');
+    const changed = [];
+
+    if (leftTarget) {
+      Object.assign(this.state.target.leftWhisker, leftTarget);
+      this.animation.runTransition({
+        channel: 'leftWhisker',
+        targetObject: this.state.current.leftWhisker,
+        toValues: { ...leftTarget },
+        duration,
+        easing,
+      });
+      changed.push('leftWhisker');
+    }
+
+    if (rightTarget) {
+      Object.assign(this.state.target.rightWhisker, rightTarget);
+      this.animation.runTransition({
+        channel: 'rightWhisker',
+        targetObject: this.state.current.rightWhisker,
+        toValues: { ...rightTarget },
+        duration,
+        easing,
+      });
+      changed.push('rightWhisker');
+    }
+
+    if (changed.length > 0) {
+      this._emitStateChange(changed);
+    }
+  }
+
+  // ---------------------------------------------------------------------------
   // Expressions
   // ---------------------------------------------------------------------------
 
@@ -757,7 +856,31 @@ export class FaceController {
           easing,
         })
       );
-      changed.push('mouthShape', 'mouthOpen');
+      if (preset.leftWhisker) {
+        Object.assign(this.state.target.leftWhisker, preset.leftWhisker);
+        promises.push(
+          this.animation.runTransition({
+            channel: 'leftWhisker',
+            targetObject: this.state.current.leftWhisker,
+            toValues: { ...preset.leftWhisker },
+            duration,
+            easing,
+          })
+        );
+      }
+      if (preset.rightWhisker) {
+        Object.assign(this.state.target.rightWhisker, preset.rightWhisker);
+        promises.push(
+          this.animation.runTransition({
+            channel: 'rightWhisker',
+            targetObject: this.state.current.rightWhisker,
+            toValues: { ...preset.rightWhisker },
+            duration,
+            easing,
+          })
+        );
+      }
+      changed.push('mouthShape', 'mouthOpen', 'leftWhisker', 'rightWhisker');
     }
 
     this.events.emit('expressionChange', {
@@ -813,6 +936,7 @@ export class FaceController {
 
     const closedEye = { ...EYE_PRESETS.closed };
     const restEar = { perk: 0.68, droop: 0.52, flare: 0.3, roundness: 0.17 };
+    const restWhisker = { length: 0.92, droop: 0.45, spread: 0.82, angle: 6 };
     const calmMouth = {
       ...DEFAULT_MOUTH_SHAPE,
       curvature: 0.15,
@@ -823,6 +947,8 @@ export class FaceController {
 
     Object.assign(this.state.target.leftEar, restEar);
     Object.assign(this.state.target.rightEar, restEar);
+    Object.assign(this.state.target.leftWhisker, restWhisker);
+    Object.assign(this.state.target.rightWhisker, restWhisker);
     Object.assign(this.state.target.leftEye, closedEye);
     Object.assign(this.state.target.rightEye, closedEye);
     Object.assign(this.state.target.mouth, calmMouth);
@@ -830,7 +956,7 @@ export class FaceController {
     this.state.target.gaze.y = 0.08;
 
     this.events.emit('sleep', { state: this.state.getPublicSnapshot() });
-    this._emitStateChange(['sleeping', 'leftEar', 'rightEar', 'leftEye', 'rightEye', 'mouthShape', 'mouthOpen', 'gaze']);
+    this._emitStateChange(['sleeping', 'leftEar', 'rightEar', 'leftWhisker', 'rightWhisker', 'leftEye', 'rightEye', 'mouthShape', 'mouthOpen', 'gaze']);
 
     return Promise.all([
       this.animation.runTransition({
@@ -844,6 +970,20 @@ export class FaceController {
         channel: 'rightEar',
         targetObject: this.state.current.rightEar,
         toValues: restEar,
+        duration,
+        easing,
+      }),
+      this.animation.runTransition({
+        channel: 'leftWhisker',
+        targetObject: this.state.current.leftWhisker,
+        toValues: restWhisker,
+        duration,
+        easing,
+      }),
+      this.animation.runTransition({
+        channel: 'rightWhisker',
+        targetObject: this.state.current.rightWhisker,
+        toValues: restWhisker,
         duration,
         easing,
       }),

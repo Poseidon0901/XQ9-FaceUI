@@ -8,7 +8,7 @@ A standalone, extensible 2D vector cat face engine for futuristic AI desktop com
 
 - **Pure `#000000` canvas** with crisp **rounded corners** (`22px` radius) in Electron windowed desktop mode (seamless edge-to-edge in fullscreen).
 - **White line-art facial geometry** (`#ffffff` by default, configurable via `setColor`) with **soft layered CSS neon glow**.
-- **Continuous parametric SVG contours** for ears, eyes, and mouth—allowing smooth transitions between any two states without structural snaps.
+- **Continuous parametric SVG contours** for ears, whiskers, eyes, and mouth—allowing smooth transitions between any two states without structural snaps.
 - **Viewport-proportional scaling** via canonical SVG `viewBox="-220 -170 440 340"` coordinates.
 
 ---
@@ -39,6 +39,7 @@ XQ9-FaceUI/
 │   ├── renderer/
 │   │   ├── FaceRenderer.js
 │   │   ├── EarRenderer.js    # Parametric geometric cat ear renderer
+│   │   ├── WhiskerRenderer.js # Parametric geometric cat whiskers renderer
 │   │   ├── EyeRenderer.js
 │   │   ├── MouthRenderer.js
 │   │   ├── TextRenderer.js   # Centered bottom neon text renderer
@@ -171,6 +172,9 @@ Include `src/styles/face.css` and import from `src/index.js`:
 - `face.lookAt(x, y, options?)` — Normalized gaze coordinates clamped to `[-1, 1]`
 - `face.setEyeSize(size, options?)` — Eye size multiplier (`[0.4, 2.0]`)
 - `face.setEyeSpacing(spacing, options?)` — Horizontal spacing multiplier (`[0.5, 1.8]`)
+
+### Whiskers
+- `face.setWhiskers(shape, options?)` — Numeric length multiplier (`0..2.5`), descriptor object (`{ length?, droop?, spread?, angle? }`), or per-cheek mapping (`{ left?, right? }`)
 
 ### Mouth & Text
 - `face.setMouth(shape, options?)` — `'w'` (`'cat'`), `'neutral'`, `'smile'` (`'happy'`), `'frown'` (`'sad'`), `'angry'`, `'open'` (`'surprised'`, `'o'`), `'curious'` (`'smirk'`), `'flat'` (`'line'`), `'sleepy'`, or custom descriptor (`{ curvature, width, open, asym, roundness, catness }`)

@@ -159,6 +159,45 @@ export class ControlPanel {
     mouthSection.append(this._talkLevelSlider.row, talkRow);
     this.root.appendChild(mouthSection);
 
+    // 3.5. Whiskers
+    const whiskerSection = this._createSection('Whiskers');
+
+    this._whiskerLengthSlider = this._createSlider('Whisker Length', 0, 2.0, 0.05, 1.0, (v) => {
+      this.face.setWhiskers({ length: v });
+    });
+    this._whiskerDroopSlider = this._createSlider('Whisker Droop', -1.0, 1.0, 0.05, 0, (v) => {
+      this.face.setWhiskers({ droop: v });
+    });
+    this._whiskerSpreadSlider = this._createSlider('Whisker Spread', 0.4, 2.0, 0.05, 1.0, (v) => {
+      this.face.setWhiskers({ spread: v });
+    });
+
+    const whiskerBtnRow = document.createElement('div');
+    whiskerBtnRow.className = 'pg-btn-row pg-mt-sm';
+    whiskerBtnRow.appendChild(
+      this._createButton('Perk Up', 'pg-btn pg-btn-subtle', () => {
+        this.face.setWhiskers({ droop: -0.2, spread: 1.15, angle: -3 });
+      })
+    );
+    whiskerBtnRow.appendChild(
+      this._createButton('Droop Down', 'pg-btn pg-btn-subtle', () => {
+        this.face.setWhiskers({ droop: 0.45, spread: 0.85, angle: 6 });
+      })
+    );
+    whiskerBtnRow.appendChild(
+      this._createButton('Reset Whiskers', 'pg-btn pg-btn-subtle', () => {
+        this.face.setWhiskers(1.0);
+      })
+    );
+
+    whiskerSection.append(
+      this._whiskerLengthSlider.row,
+      this._whiskerDroopSlider.row,
+      this._whiskerSpreadSlider.row,
+      whiskerBtnRow
+    );
+    this.root.appendChild(whiskerSection);
+
     // 4. Appearance & Lifecycle
     const appearSection = this._createSection('Appearance & Behavior');
 
@@ -813,6 +852,12 @@ export class ControlPanel {
     this._syncSlider(this._glowSlider, state.glowIntensity);
     this._syncSlider(this._glowRadiusSlider, state.glowRadius);
     this._syncSlider(this._scaleSlider, state.scale);
+
+    if (state.leftWhisker) {
+      if (this._whiskerLengthSlider) this._syncSlider(this._whiskerLengthSlider, state.leftWhisker.length ?? 1.0);
+      if (this._whiskerDroopSlider) this._syncSlider(this._whiskerDroopSlider, state.leftWhisker.droop ?? 0);
+      if (this._whiskerSpreadSlider) this._syncSlider(this._whiskerSpreadSlider, state.leftWhisker.spread ?? 1.0);
+    }
 
     const gx = state.gaze.x;
     const gy = state.gaze.y;

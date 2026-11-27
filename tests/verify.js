@@ -176,15 +176,31 @@ async function runTests() {
   const wPath = stage.querySelector('.neon-face-mouth')?.getAttribute('d') || '';
   const earLeftD = stage.querySelector('.neon-face-ear-left')?.getAttribute('d') || '';
   const earRightD = stage.querySelector('.neon-face-ear-right')?.getAttribute('d') || '';
+  const whiskerLeftD = stage.querySelector('.neon-face-whisker-left')?.getAttribute('d') || '';
+  const whiskerRightD = stage.querySelector('.neon-face-whisker-right')?.getAttribute('d') || '';
   assert(
-    'All mouth shape presets apply cleanly (including cat w mouth and cat ears)',
+    'All mouth shape presets apply cleanly (including cat w mouth, cat ears, and whiskers)',
     allMouthOk &&
       wState.mouthShape === 'w' &&
       wState.mouth.catness === 1 &&
       (wPath.match(/C /g) || []).length === 2 &&
       earLeftD.startsWith('M ') &&
-      earRightD.startsWith('M '),
-    JSON.stringify({ allMouthOk, wState, wPath, earLeftD, earRightD })
+      earRightD.startsWith('M ') &&
+      (whiskerLeftD.match(/Q /g) || []).length === 3 &&
+      (whiskerRightD.match(/Q /g) || []).length === 3,
+    JSON.stringify({ allMouthOk, wState, wPath, earLeftD, earRightD, whiskerLeftD, whiskerRightD })
+  );
+
+  face.setWhiskers({ length: 1.15, droop: 0.25 }, { duration: 25 });
+  await wait(45);
+  const customWhiskerState = face.getState();
+  const customWhiskerLeftD = stage.querySelector('.neon-face-whisker-left')?.getAttribute('d') || '';
+  assert(
+    'setWhiskers updates state and generates smooth curves',
+    Math.abs(customWhiskerState.leftWhisker.length - 1.15) < 0.01 &&
+      Math.abs(customWhiskerState.leftWhisker.droop - 0.25) < 0.01 &&
+      customWhiskerLeftD.startsWith('M '),
+    JSON.stringify(customWhiskerState.leftWhisker)
   );
 
   face.talk(0.75);
@@ -378,6 +394,7 @@ async function runTests() {
   const dExpr = await dispatcher.executeAction('expression', { name: 'happy', options: { duration: 30 } });
   const dLook = await dispatcher.executeAction('lookAt', { x: 0.4, y: -0.2, options: { duration: 0 } });
   const dBlinkSpread = await dispatcher.executeAction('blink', { eye: 'left', duration: 65 });
+  const dWhisker = await dispatcher.executeAction('setWhiskers', { shape: { length: 1.1, droop: 0.1 } });
   const dPositional = await dispatcher.executeAction('setColor', ['#00ffa3']);
   const dBatch = await dispatcher.executeBatch({
     mode: 'sequence',
@@ -399,6 +416,7 @@ async function runTests() {
       Math.abs(dLook.body.state.gaze.x - 0.4) < 0.01 &&
       dBlinkSpread.statusCode === 200 &&
       dBlinkSpread.body.result.completed === true &&
+      dWhisker.statusCode === 200 &&
       dPositional.statusCode === 200 &&
       dPositional.body.state.color === '#00ffa3' &&
       dBatch.statusCode === 200 &&

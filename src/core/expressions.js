@@ -32,6 +32,13 @@ export const DEFAULT_MOUTH_SHAPE = Object.freeze({
   catness: 1.0,
 });
 
+export const DEFAULT_WHISKER_SHAPE = Object.freeze({
+  length: 1.0,
+  droop: 0,
+  spread: 1.0,
+  angle: 0,
+});
+
 /**
  * Named eye presets usable directly via face.setEyes(preset).
  */
@@ -243,6 +250,8 @@ export const EXPRESSION_PRESETS = Object.freeze({
     leftEye: { ...EYE_PRESETS.neutral },
     rightEye: { ...EYE_PRESETS.neutral },
     mouth: { ...MOUTH_PRESETS.neutral },
+    leftWhisker: { ...DEFAULT_WHISKER_SHAPE },
+    rightWhisker: { ...DEFAULT_WHISKER_SHAPE },
   },
   happy: {
     leftEar: { perk: 1.1, droop: -0.08, flare: 0.05, roundness: 0.14 },
@@ -250,6 +259,8 @@ export const EXPRESSION_PRESETS = Object.freeze({
     leftEye: { ...EYE_PRESETS.happy },
     rightEye: { ...EYE_PRESETS.happy },
     mouth: { ...MOUTH_PRESETS.happy },
+    leftWhisker: { length: 1.05, droop: -0.15, spread: 1.1, angle: -3 },
+    rightWhisker: { length: 1.05, droop: -0.15, spread: 1.1, angle: -3 },
   },
   sad: {
     leftEar: { perk: 0.72, droop: 0.56, flare: 0.36, roundness: 0.18 },
@@ -257,6 +268,8 @@ export const EXPRESSION_PRESETS = Object.freeze({
     leftEye: { ...EYE_PRESETS.sad },
     rightEye: { ...EYE_PRESETS.sad },
     mouth: { ...MOUTH_PRESETS.sad },
+    leftWhisker: { length: 0.95, droop: 0.45, spread: 0.85, angle: 6 },
+    rightWhisker: { length: 0.95, droop: 0.45, spread: 0.85, angle: 6 },
   },
   angry: {
     leftEar: { perk: 0.6, droop: 0.74, flare: 0.46, roundness: 0.12 },
@@ -264,6 +277,8 @@ export const EXPRESSION_PRESETS = Object.freeze({
     leftEye: { ...EYE_PRESETS.angry },
     rightEye: { ...EYE_PRESETS.angry },
     mouth: { ...MOUTH_PRESETS.angry },
+    leftWhisker: { length: 1.08, droop: -0.1, spread: 0.8, angle: -2 },
+    rightWhisker: { length: 1.08, droop: -0.1, spread: 0.8, angle: -2 },
   },
   surprised: {
     leftEar: { perk: 1.24, droop: -0.22, flare: -0.14, roundness: 0.12 },
@@ -271,6 +286,8 @@ export const EXPRESSION_PRESETS = Object.freeze({
     leftEye: { ...EYE_PRESETS.surprised },
     rightEye: { ...EYE_PRESETS.surprised },
     mouth: { ...MOUTH_PRESETS.surprised },
+    leftWhisker: { length: 1.15, droop: -0.2, spread: 1.35, angle: -4 },
+    rightWhisker: { length: 1.15, droop: -0.2, spread: 1.35, angle: -4 },
   },
   curious: {
     leftEar: { perk: 0.88, droop: 0.18, flare: 0.08, roundness: 0.15 },
@@ -300,6 +317,8 @@ export const EXPRESSION_PRESETS = Object.freeze({
       offsetY: -4,
     },
     mouth: { ...MOUTH_PRESETS.curious },
+    leftWhisker: { length: 1.05, droop: -0.15, spread: 1.15, angle: -3 },
+    rightWhisker: { length: 0.98, droop: 0.15, spread: 0.95, angle: 3 },
   },
   sleepy: {
     leftEar: { perk: 0.76, droop: 0.38, flare: 0.22, roundness: 0.17 },
@@ -307,6 +326,8 @@ export const EXPRESSION_PRESETS = Object.freeze({
     leftEye: { ...EYE_PRESETS.sleepy },
     rightEye: { ...EYE_PRESETS.sleepy },
     mouth: { ...MOUTH_PRESETS.sleepy },
+    leftWhisker: { length: 0.92, droop: 0.5, spread: 0.8, angle: 8 },
+    rightWhisker: { length: 0.92, droop: 0.5, spread: 0.8, angle: 8 },
   },
 });
 

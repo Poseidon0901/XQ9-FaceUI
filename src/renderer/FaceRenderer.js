@@ -1,6 +1,7 @@
 import { EyeRenderer } from './EyeRenderer.js';
 import { MouthRenderer } from './MouthRenderer.js';
 import { EarRenderer } from './EarRenderer.js';
+import { WhiskerRenderer } from './WhiskerRenderer.js';
 import { GlowRenderer } from './GlowRenderer.js';
 import { TextRenderer } from './TextRenderer.js';
 
@@ -45,6 +46,7 @@ export class FaceRenderer {
     this.container.appendChild(this.stage);
 
     this.earRenderer = new EarRenderer(this.scaleRoot);
+    this.whiskerRenderer = new WhiskerRenderer(this.scaleRoot);
     this.eyeRenderer = new EyeRenderer(this.scaleRoot);
     this.mouthRenderer = new MouthRenderer(this.scaleRoot);
     this.glowRenderer = new GlowRenderer(this.svg);
@@ -73,6 +75,7 @@ export class FaceRenderer {
     }
 
     this.earRenderer.render(renderState);
+    this.whiskerRenderer.render(renderState);
     this.eyeRenderer.render(renderState);
     this.mouthRenderer.render(renderState);
     this.glowRenderer.render(renderState.appearance);
@@ -84,6 +87,7 @@ export class FaceRenderer {
    */
   destroy() {
     this.earRenderer.destroy();
+    this.whiskerRenderer.destroy();
     this.eyeRenderer.destroy();
     this.mouthRenderer.destroy();
     this.textRenderer.destroy();
