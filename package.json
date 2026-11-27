@@ -26,7 +26,7 @@
   "build": {
     "appId": "com.xq9.catfaceui",
     "productName": "CatFace UI",
-    "compression": "normal",
+    "compression": "maximum",
     "directories": {
       "output": "dist"
     },
@@ -38,7 +38,7 @@
     ],
     "win": {
       "target": [
-        "portable"
+        "nsis"
       ],
       "icon": "electron/assets/icon.ico",
       "signAndEditExecutable": false
