@@ -3,6 +3,149 @@ const { BrowserWindow, screen } = require('electron');
 
 const DEFAULT_AVATAR_BOUNDS = Object.freeze({ width: 420, height: 340 });
 const DEFAULT_CONTROLS_SIZE = Object.freeze({ width: 980, height: 680 });
+const WINDOW_CORNER_RADIUS = 22;
+
+const GWL_STYLE = -16;
+const WS_CAPTION = 0x00c00000;
+const WS_THICKFRAME = 0x00040000;
+const SWP_NOSIZE = 0x0001;
+const SWP_NOMOVE = 0x0002;
+const SWP_NOZORDER = 0x0004;
+const SWP_FRAMECHANGED = 0x0020;
+
+let cachedWin32Api = null;
+let win32LoadAttempted = false;
+const configuredFrameWindows = new WeakSet();
+const activeShapeUpdates = new WeakSet();
+const lastWindowScales = new WeakMap();
+
+/**
+ * Lazily load Windows user32/gdi32 bindings via koffi.
+ * @returns {object | null}
+ */
+function getWin32Api() {
+  if (process.platform !== 'win32') return null;
+  if (win32LoadAttempted) return cachedWin32Api;
+  win32LoadAttempted = true;
+
+  try {
+    const koffi = require('koffi');
+    const user32 = koffi.load('user32.dll');
+    const gdi32 = koffi.load('gdi32.dll');
+    const useLongPtr = process.arch !== 'ia32';
+
+    cachedWin32Api = {
+      GetWindowLongPtrW: user32.func(
+        useLongPtr
+          ? 'intptr_t __stdcall GetWindowLongPtrW(uintptr_t hWnd, int nIndex)'
+          : 'long __stdcall GetWindowLongW(uintptr_t hWnd, int nIndex)'
+      ),
+      SetWindowLongPtrW: user32.func(
+        useLongPtr
+          ? 'intptr_t __stdcall SetWindowLongPtrW(uintptr_t hWnd, int nIndex, intptr_t dwNewLong)'
+          : 'long __stdcall SetWindowLongW(uintptr_t hWnd, int nIndex, long dwNewLong)'
+      ),
+      SetWindowPos: user32.func(
+        'bool __stdcall SetWindowPos(uintptr_t hWnd, uintptr_t hWndInsertAfter, int X, int Y, int cx, int cy, uint32_t uFlags)'
+      ),
+      SetWindowRgn: user32.func(
+        'int __stdcall SetWindowRgn(uintptr_t hWnd, void* hRgn, bool bRedraw)'
+      ),
+      CreateRoundRectRgn: gdi32.func(
+        'void* __stdcall CreateRoundRectRgn(int nLeftRect, int nTopRect, int nRightRect, int nBottomRect, int nWidthEllipse, int nHeightEllipse)'
+      ),
+      DeleteObject: gdi32.func('bool __stdcall DeleteObject(void* hObject)'),
+    };
+  } catch (err) {
+    console.warn('[WindowManager] Failed to initialize Win32 koffi bindings:', err?.message || err);
+    cachedWin32Api = null;
+  }
+
+  return cachedWin32Api;
+}
+
+/**
+ * Extract native HWND integer handle from an Electron BrowserWindow.
+ * @param {BrowserWindow} win
+ * @returns {bigint | number}
+ */
+function getNativeHwnd(win) {
+  const buf = win.getNativeWindowHandle();
+  if (!Buffer.isBuffer(buf) || buf.length < 4) return 0;
+  return buf.length >= 8 ? buf.readBigUInt64LE(0) : buf.readUInt32LE(0);
+}
+
+/**
+ * Strip Windows native caption/thickframe styles (preventing white blur borders)
+ * and apply a physical DPI-scaled GDI rounded-rectangle window region.
+ * Pass `radius <= 0` or `null` to restore a full rectangular region (e.g. fullscreen).
+ * @param {BrowserWindow} win
+ * @param {number | null} [radius=WINDOW_CORNER_RADIUS]
+ * @returns {boolean}
+ */
+function applyNativeWindowShape(win, radius = WINDOW_CORNER_RADIUS) {
+  if (process.platform !== 'win32' || !win || win.isDestroyed()) {
+    return false;
+  }
+  if (activeShapeUpdates.has(win)) {
+    return true;
+  }
+
+  const api = getWin32Api();
+  if (!api) return false;
+
+  const hwnd = getNativeHwnd(win);
+  if (!hwnd) return false;
+
+  activeShapeUpdates.add(win);
+  try {
+    const styleMask = BigInt(WS_CAPTION | WS_THICKFRAME);
+    const currentStyle = BigInt(api.GetWindowLongPtrW(hwnd, GWL_STYLE));
+    const strippedStyle = currentStyle & ~styleMask;
+
+    if (strippedStyle !== currentStyle || !configuredFrameWindows.has(win)) {
+      configuredFrameWindows.add(win);
+      api.SetWindowLongPtrW(hwnd, GWL_STYLE, strippedStyle);
+      api.SetWindowPos(
+        hwnd,
+        0,
+        0,
+        0,
+        0,
+        0,
+        SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_FRAMECHANGED
+      );
+    }
+
+    if (radius === null || radius <= 0) {
+      api.SetWindowRgn(hwnd, null, true);
+      return true;
+    }
+
+    const bounds = win.getBounds();
+    const display = screen.getDisplayMatching(bounds);
+    const scale = display?.scaleFactor || 1;
+    lastWindowScales.set(win, scale);
+
+    const physW = Math.max(1, Math.round(bounds.width * scale));
+    const physH = Math.max(1, Math.round(bounds.height * scale));
+    const ellipseDiameter = Math.max(0, Math.round(radius * 2 * scale));
+
+    const hRgn = api.CreateRoundRectRgn(0, 0, physW + 1, physH + 1, ellipseDiameter, ellipseDiameter);
+    if (!hRgn) return false;
+
+    const applied = api.SetWindowRgn(hwnd, hRgn, true);
+    if (!applied) {
+      // Only delete hRgn on failure; on success Windows owns the region handle.
+      api.DeleteObject(hRgn);
+      return false;
+    }
+
+    return true;
+  } finally {
+    activeShapeUpdates.delete(win);
+  }
+}
 
 /**
  * Manages the floating frameless transparent Electron avatar window,
@@ -32,6 +175,7 @@ class WindowManager {
     this._focused = false;
     this._avatarBounds = { ...DEFAULT_AVATAR_BOUNDS };
     this._preFullscreenBounds = null;
+    this._deferredShapePending = false;
   }
 
   /**
@@ -115,10 +259,33 @@ class WindowManager {
     });
   }
 
+  _syncNativeWindowShape() {
+    const win = this.window;
+    if (!win || win.isDestroyed()) return false;
+    const isFullscreen = this._fullscreen || win.isFullScreen();
+    return applyNativeWindowShape(win, isFullscreen ? 0 : WINDOW_CORNER_RADIUS);
+  }
+
+  _scheduleNativeWindowShapeSync() {
+    if (this._deferredShapePending) return;
+    this._deferredShapePending = true;
+    setImmediate(() => {
+      this._deferredShapePending = false;
+      this._syncNativeWindowShape();
+    });
+  }
+
   _bindWindowEvents(win) {
     win.once('ready-to-show', () => {
       if (!win.isDestroyed()) {
+        applyNativeWindowShape(
+          win,
+          this._fullscreen || win.isFullScreen() ? 0 : WINDOW_CORNER_RADIUS
+        );
         win.show();
+        // Re-apply after Chromium's Show() finishes so ResetWindowRegion does not clear the shape
+        this._syncNativeWindowShape();
+        this._scheduleNativeWindowShapeSync();
         this._notifyState();
       }
     });
@@ -127,7 +294,11 @@ class WindowManager {
       event.preventDefault();
     });
 
-    win.on('show', () => this._notifyState());
+    win.on('show', () => {
+      this._syncNativeWindowShape();
+      this._scheduleNativeWindowShapeSync();
+      this._notifyState();
+    });
     win.on('hide', () => this._notifyState());
     win.on('focus', () => {
       this._focused = true;
@@ -135,6 +306,7 @@ class WindowManager {
     });
     win.on('blur', () => {
       this._focused = false;
+      this._syncNativeWindowShape();
       this._notifyState();
     });
     win.on('always-on-top-changed', (_event, isOnTop) => {
@@ -145,10 +317,34 @@ class WindowManager {
     });
 
     win.on('resize', () => {
-      if (!this._controlsExpanded && !this._fullscreen && !win.isDestroyed()) {
-        const b = win.getBounds();
-        this._avatarBounds = { width: b.width, height: b.height };
+      if (!win.isDestroyed()) {
+        if (!this._controlsExpanded && !this._fullscreen) {
+          const b = win.getBounds();
+          this._avatarBounds = { width: b.width, height: b.height };
+        }
+        this._syncNativeWindowShape();
+        this._scheduleNativeWindowShapeSync();
       }
+    });
+
+    win.on('move', () => {
+      if (!win.isDestroyed() && !this._fullscreen && !win.isFullScreen()) {
+        const scale = screen.getDisplayMatching(win.getBounds())?.scaleFactor || 1;
+        if (lastWindowScales.get(win) !== scale) {
+          this._syncNativeWindowShape();
+        }
+      }
+    });
+
+    win.on('enter-full-screen', () => {
+      if (!win.isDestroyed()) {
+        applyNativeWindowShape(win, 0);
+      }
+    });
+
+    win.on('leave-full-screen', () => {
+      this._syncNativeWindowShape();
+      this._scheduleNativeWindowShapeSync();
     });
 
     win.on('closed', () => {
@@ -207,6 +403,7 @@ class WindowManager {
       win.setBounds(displayBounds);
       // Elevate above taskbar cleanly while fullscreen
       win.setAlwaysOnTop(true, 'screen-saver');
+      applyNativeWindowShape(win, 0);
     } else {
       this._fullscreen = false;
       const restore = this._preFullscreenBounds || {
@@ -217,6 +414,7 @@ class WindowManager {
       this._preFullscreenBounds = null;
       win.setBounds(restore);
       win.setAlwaysOnTop(this._alwaysOnTop, this._alwaysOnTop ? 'floating' : 'normal');
+      applyNativeWindowShape(win, WINDOW_CORNER_RADIUS);
     }
 
     this._notifyState();
@@ -301,6 +499,7 @@ class WindowManager {
         );
         win.setBounds({ x: targetX, y: targetY, width: targetW, height: targetH });
       }
+      this._syncNativeWindowShape();
     }
 
     this._notifyState();
@@ -323,6 +522,7 @@ class WindowManager {
     const x = Math.round(nextBounds.x ?? cur.x);
     const y = Math.round(nextBounds.y ?? cur.y);
     this.window.setBounds({ x, y, width, height });
+    this._syncNativeWindowShape();
     if (!this._controlsExpanded) {
       this._avatarBounds = { width, height };
     }
@@ -347,4 +547,4 @@ class WindowManager {
   }
 }
 
-module.exports = { WindowManager };
+module.exports = { WindowManager, applyNativeWindowShape, WINDOW_CORNER_RADIUS };
