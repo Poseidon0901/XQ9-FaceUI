@@ -166,6 +166,7 @@ export class AnimationManager {
     this._talk.targetLevel = level;
 
     if (!wasActive && this._talk.active) {
+      this._talk.phase = 0;
       this.events.emit('animationStart', { type: 'talk', level });
     }
     this.requestFrame();
@@ -221,6 +222,7 @@ export class AnimationManager {
     this.stateManager.modifiers.talk.openBoost = 0;
     this.stateManager.modifiers.talk.widthScale = 1;
     this.stateManager.modifiers.talk.curvatureBoost = 0;
+    this.stateManager.modifiers.talk.whiskerSpreadBoost = 0;
 
     if (wasTalking) {
       this.events.emit('animationComplete', {
@@ -262,7 +264,7 @@ export class AnimationManager {
     if (!wasTalking) return;
 
     const dtSec = dt * 0.001;
-    const lerpRate = Math.min(1, dtSec * (tState.active ? 14 : 10));
+    const lerpRate = Math.min(1, dtSec * (tState.active ? 14 : 18));
     tState.currentLevel += (tState.targetLevel - tState.currentLevel) * lerpRate;
 
     if (!tState.active && tState.currentLevel <= 0.002) {
@@ -270,6 +272,7 @@ export class AnimationManager {
       mod.openBoost = 0;
       mod.widthScale = 1;
       mod.curvatureBoost = 0;
+      mod.whiskerSpreadBoost = 0;
       this.events.emit('animationComplete', {
         type: 'talk',
         completed: true,
@@ -281,20 +284,23 @@ export class AnimationManager {
     tState.phase += dtSec;
     const p = tState.phase;
 
-    // Multi-harmonic syllabic speech envelope
-    const syllableGate = Math.max(0.18, 0.58 + 0.42 * Math.sin(p * 3.1));
-    const harmonic =
-      0.55 +
-      0.26 * Math.sin(p * 11.4) +
-      0.13 * Math.sin(p * 18.7 + 1.1) +
-      0.06 * Math.cos(p * 27.3);
-
-    const normalized = Math.max(0, Math.min(1, harmonic * syllableGate));
+    // Expressive feline meow / chirp cadence:
+    // Discrete rounded syllable pulses that cleanly settle back to the closed `w` between phrases
+    const phraseGate = Math.max(
+      0.25,
+      Math.min(1, 0.68 + 0.32 * Math.sin(p * 2.2 + 0.35) + 0.14 * Math.sin(p * 4.7))
+    );
+    const chirp = Math.max(
+      0,
+      0.56 + 0.44 * Math.sin(p * 9.6 - 0.28) + 0.16 * Math.sin(p * 17.8 + 0.65)
+    );
+    const normalized = Math.pow(Math.min(1, chirp * phraseGate), 0.85);
     const amp = tState.currentLevel;
 
-    mod.openBoost = amp * (0.06 + normalized * 0.78);
-    mod.widthScale = 1 - amp * normalized * 0.14;
-    mod.curvatureBoost = amp * (normalized - 0.5) * 0.08;
+    mod.openBoost = amp * normalized * 0.72;
+    mod.widthScale = 1 - amp * normalized * 0.18;
+    mod.curvatureBoost = amp * normalized * 0.12;
+    mod.whiskerSpreadBoost = amp * normalized * 0.14;
   }
 
   _tick(timestamp) {

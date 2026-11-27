@@ -30,6 +30,7 @@ export const DEFAULT_MOUTH_SHAPE = Object.freeze({
   asym: 0,
   roundness: 0.62,
   catness: 1.0,
+  tongue: 0,
 });
 
 export const DEFAULT_WHISKER_SHAPE = Object.freeze({
@@ -141,6 +142,7 @@ export const MOUTH_PRESETS = Object.freeze({
     asym: 0,
     roundness: 0.72,
     catness: 1.0,
+    tongue: 0,
   },
   happy: {
     curvature: 0.76,
@@ -149,6 +151,7 @@ export const MOUTH_PRESETS = Object.freeze({
     asym: 0,
     roundness: 0.72,
     catness: 1.0,
+    tongue: 0,
   },
   frown: {
     curvature: -0.95,
@@ -157,6 +160,7 @@ export const MOUTH_PRESETS = Object.freeze({
     asym: 0,
     roundness: 0.14,
     catness: 0,
+    tongue: 0,
   },
   sad: {
     curvature: -0.95,
@@ -165,6 +169,7 @@ export const MOUTH_PRESETS = Object.freeze({
     asym: 0,
     roundness: 0.14,
     catness: 0,
+    tongue: 0,
   },
   angry: {
     curvature: -0.95,
@@ -173,6 +178,7 @@ export const MOUTH_PRESETS = Object.freeze({
     asym: 0,
     roundness: 0.14,
     catness: 0,
+    tongue: 0,
   },
   open: {
     curvature: 0.0,
@@ -181,6 +187,7 @@ export const MOUTH_PRESETS = Object.freeze({
     asym: 0,
     roundness: 0.95,
     catness: 0,
+    tongue: 0,
   },
   surprised: {
     curvature: 0.0,
@@ -189,6 +196,7 @@ export const MOUTH_PRESETS = Object.freeze({
     asym: 0,
     roundness: 0.96,
     catness: 0,
+    tongue: 0,
   },
   o: {
     curvature: 0.0,
@@ -197,6 +205,7 @@ export const MOUTH_PRESETS = Object.freeze({
     asym: 0,
     roundness: 0.98,
     catness: 0,
+    tongue: 0,
   },
   curious: {
     curvature: 0.34,
@@ -205,6 +214,7 @@ export const MOUTH_PRESETS = Object.freeze({
     asym: 0.62,
     roundness: 0.6,
     catness: 0.92,
+    tongue: 0,
   },
   smirk: {
     curvature: 0.38,
@@ -213,6 +223,7 @@ export const MOUTH_PRESETS = Object.freeze({
     asym: 0.75,
     roundness: 0.6,
     catness: 0.85,
+    tongue: 0,
   },
   flat: {
     curvature: 0,
@@ -221,6 +232,7 @@ export const MOUTH_PRESETS = Object.freeze({
     asym: 0,
     roundness: 0.4,
     catness: 0,
+    tongue: 0,
   },
   line: {
     curvature: 0,
@@ -229,14 +241,16 @@ export const MOUTH_PRESETS = Object.freeze({
     asym: 0,
     roundness: 0.4,
     catness: 0,
+    tongue: 0,
   },
   sleepy: {
-    curvature: 0.06,
-    width: 24,
-    open: 0.14,
+    curvature: 0.22,
+    width: 31,
+    open: 0,
     asym: 0,
-    roundness: 0.85,
-    catness: 0.4,
+    roundness: 0.65,
+    catness: 1.0,
+    tongue: 0.3,
   },
 });
 

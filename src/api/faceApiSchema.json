@@ -144,7 +144,8 @@
         "open": { "type": "number", "minimum": 0, "maximum": 1 },
         "asym": { "type": "number", "minimum": -2, "maximum": 2 },
         "roundness": { "type": "number", "minimum": 0, "maximum": 1 },
-        "catness": { "type": "number", "minimum": 0, "maximum": 1 }
+        "catness": { "type": "number", "minimum": 0, "maximum": 1 },
+        "tongue": { "type": "number", "minimum": 0, "maximum": 1 }
       }
     },
     "mouthShapeInput": {

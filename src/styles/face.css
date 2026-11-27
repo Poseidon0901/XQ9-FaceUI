@@ -23,9 +23,12 @@
   shape-rendering: geometricPrecision;
   --face-stroke-color: #ffffff;
   --face-stroke-width: 3.4;
+  --face-tongue-color: #ff70a6;
   --face-glow-filter: drop-shadow(0 0 4px rgba(255, 255, 255, 0.72))
     drop-shadow(0 0 12px rgba(255, 255, 255, 0.44))
     drop-shadow(0 0 26px rgba(255, 255, 255, 0.22));
+  --face-tongue-glow-filter: drop-shadow(0 0 3px rgba(255, 112, 166, 0.68))
+    drop-shadow(0 0 9px rgba(255, 112, 166, 0.38));
 }
 
 .neon-face-glow-layer {
@@ -44,6 +47,24 @@
 
 .neon-face-whisker {
   stroke-width: calc(var(--face-stroke-width) * 0.82);
+}
+
+.neon-face-tongue-fill {
+  fill: var(--face-tongue-color);
+  fill-opacity: 0.24;
+  stroke: none;
+}
+
+.neon-face-tongue {
+  stroke: var(--face-tongue-color);
+  stroke-width: calc(var(--face-stroke-width) * 0.82);
+  filter: var(--face-tongue-glow-filter);
+}
+
+.neon-face-tongue-line {
+  stroke: var(--face-tongue-color);
+  stroke-width: calc(var(--face-stroke-width) * 0.55);
+  opacity: 0.78;
 }
 
 .neon-face-text-wrap {

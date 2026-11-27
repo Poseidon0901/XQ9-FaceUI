@@ -136,7 +136,10 @@ export class ControlPanel {
     this._mouthOpenSlider = this._createSlider('Mouth Opening', 0, 1, 0.01, 0, (v) => {
       this.face.setMouthOpen(v);
     });
-    mouthSection.appendChild(this._mouthOpenSlider.row);
+    this._tongueSlider = this._createSlider('Tongue Out', 0, 1, 0.02, 0, (v) => {
+      this.face.setMouth({ tongue: v });
+    });
+    mouthSection.append(this._mouthOpenSlider.row, this._tongueSlider.row);
 
     const talkRow = document.createElement('div');
     talkRow.className = 'pg-talk-row pg-mt-sm';
@@ -849,6 +852,9 @@ export class ControlPanel {
     this._syncSlider(this._eyeSizeSlider, state.eyeSize);
     this._syncSlider(this._eyeSpacingSlider, state.eyeSpacing);
     this._syncSlider(this._mouthOpenSlider, state.mouthOpen);
+    if (this._tongueSlider) {
+      this._syncSlider(this._tongueSlider, state.mouth?.tongue ?? 0);
+    }
     this._syncSlider(this._glowSlider, state.glowIntensity);
     this._syncSlider(this._glowRadiusSlider, state.glowRadius);
     this._syncSlider(this._scaleSlider, state.scale);

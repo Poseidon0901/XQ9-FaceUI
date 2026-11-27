@@ -122,6 +122,7 @@ export class GlowRenderer {
 
     if (intensity <= 0.005 || radius <= 0.05) {
       this.svgRoot.style.setProperty('--face-glow-filter', 'none');
+      this.svgRoot.style.setProperty('--face-tongue-glow-filter', 'none');
       return;
     }
 
@@ -146,6 +147,15 @@ export class GlowRenderer {
     }
 
     this.svgRoot.style.setProperty('--face-glow-filter', layers.join(' '));
+
+    const tr1 = (radius * 0.18).toFixed(2);
+    const tr2 = (radius * 0.55).toFixed(2);
+    const ta1 = clamp(0.85 * intensity, 0, 1).toFixed(3);
+    const ta2 = clamp(0.45 * intensity, 0, 1).toFixed(3);
+    this.svgRoot.style.setProperty(
+      '--face-tongue-glow-filter',
+      `drop-shadow(0 0 ${tr1}px rgba(255, 112, 166, ${ta1})) drop-shadow(0 0 ${tr2}px rgba(255, 112, 166, ${ta2}))`
+    );
   }
 
   destroy() {

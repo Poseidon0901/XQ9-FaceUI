@@ -207,18 +207,49 @@ async function runTests() {
   await wait(120);
   const talkingState = face.getState();
   const mouthPathDuringTalk = stage.querySelector('.neon-face-mouth')?.getAttribute('d') || '';
+  const tonguePathDuringTalk = stage.querySelector('.neon-face-tongue')?.getAttribute('d') || '';
+  const tongueFillDuringTalk = stage.querySelector('.neon-face-tongue-fill')?.getAttribute('d') || '';
   face.stopTalking();
   await wait(220);
   const stoppedTalkState = face.getState();
   assert(
-    'talk() and stopTalking() modulate mouth and stop cleanly',
+    'talk() and stopTalking() modulate mouth with cat-like opening and internal tongue',
     talkingState.talking === true &&
       ((mouthPathDuringTalk.match(/C /g) || []).length >= 3 || mouthPathDuringTalk.includes('Z')) &&
+      tonguePathDuringTalk.startsWith('M ') &&
+      tongueFillDuringTalk.endsWith('Z') &&
       stoppedTalkState.talking === false &&
       eventsSeen.talkStart >= 1 &&
       eventsSeen.talkStop >= 1,
-    JSON.stringify({ talkingState, stoppedTalkState, mouthPathDuringTalk })
+    JSON.stringify({ talkingState, stoppedTalkState, mouthPathDuringTalk, tonguePathDuringTalk })
   );
+
+  // 6b. Sleepy blep & tongue controls
+  face.lookAt(0, 0, { duration: 0 });
+  await wait(80);
+  await face.expression('sleepy', { duration: 0 });
+  const sleepyState = face.getState();
+  const sleepyMouthD = stage.querySelector('.neon-face-mouth')?.getAttribute('d') || '';
+  const sleepyTongueD = stage.querySelector('.neon-face-tongue')?.getAttribute('d') || '';
+  const sleepyTongueFillD = stage.querySelector('.neon-face-tongue-fill')?.getAttribute('d') || '';
+  const sleepyTongueLineD = stage.querySelector('.neon-face-tongue-line')?.getAttribute('d') || '';
+  face.setMouth('open', { duration: 0 });
+  face.setMouth('sleepy', { duration: 0 });
+  const sleepyReapplied = face.getState();
+  assert(
+    'Sleepy expression and mouth keep closed w shape with tongue sticking out slightly',
+    sleepyState.mouthOpen === 0 &&
+      sleepyState.mouth.catness === 1 &&
+      Math.abs(sleepyState.mouth.tongue - 0.3) < 0.001 &&
+      sleepyReapplied.mouthOpen === 0 &&
+      (sleepyMouthD.match(/C /g) || []).length === 2 &&
+      !sleepyMouthD.includes('Z') &&
+      sleepyTongueD.startsWith('M ') &&
+      sleepyTongueFillD.endsWith('Z') &&
+      sleepyTongueLineD.startsWith('M '),
+    JSON.stringify({ sleepyState, sleepyMouthD, sleepyTongueD, sleepyTongueLineD, sleepyReapplied })
+  );
+  face.setMouth('w', { duration: 0 });
 
   // 7. Appearance: color, glow, glowRadius, scale
   face.setColor('#00f0ff');
@@ -230,14 +261,17 @@ async function runTests() {
   face.setScale(1.3, { duration: 0 });
   const activeFilter = svg.style.getPropertyValue('--face-glow-filter');
   const strokeVar = svg.style.getPropertyValue('--face-stroke-color');
+  const tongueEl = stage.querySelector('.neon-face-tongue');
+  const tongueStrokeColor = tongueEl ? getComputedStyle(tongueEl).stroke : '';
   const rootTransform = stage.querySelector('.neon-face-root')?.getAttribute('transform') || '';
   assert(
-    'Appearance methods update CSS glow, color, and SVG scale',
+    'Appearance methods update CSS glow, color, SVG scale, and keep tongue pink',
     noGlowFilter === 'none' &&
       activeFilter.includes('drop-shadow') &&
       strokeVar === 'rgb(0, 240, 255)' &&
+      tongueStrokeColor === 'rgb(255, 112, 166)' &&
       rootTransform.includes('scale(1.3000)'),
-    JSON.stringify({ noGlowFilter, activeFilter, strokeVar, rootTransform })
+    JSON.stringify({ noGlowFilter, activeFilter, strokeVar, tongueStrokeColor, rootTransform })
   );
 
   // 8. Sleep, Wake, Idle, StopAnimation, Reset
@@ -395,6 +429,7 @@ async function runTests() {
   const dLook = await dispatcher.executeAction('lookAt', { x: 0.4, y: -0.2, options: { duration: 0 } });
   const dBlinkSpread = await dispatcher.executeAction('blink', { eye: 'left', duration: 65 });
   const dWhisker = await dispatcher.executeAction('setWhiskers', { shape: { length: 1.1, droop: 0.1 } });
+  const dTongue = await dispatcher.executeAction('setMouth', { shape: { tongue: 0.5 }, options: { duration: 0 } });
   const dPositional = await dispatcher.executeAction('setColor', ['#00ffa3']);
   const dBatch = await dispatcher.executeBatch({
     mode: 'sequence',
@@ -417,6 +452,8 @@ async function runTests() {
       dBlinkSpread.statusCode === 200 &&
       dBlinkSpread.body.result.completed === true &&
       dWhisker.statusCode === 200 &&
+      dTongue.statusCode === 200 &&
+      dTongue.body.state.mouth.tongue === 0.5 &&
       dPositional.statusCode === 200 &&
       dPositional.body.state.color === '#00ffa3' &&
       dBatch.statusCode === 200 &&

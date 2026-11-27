@@ -11,7 +11,7 @@ import { FaceRenderer } from '../renderer/FaceRenderer.js';
 import { AnimationManager } from '../animation/AnimationManager.js';
 
 const EYE_NUMERIC_KEYS = Object.keys(DEFAULT_EYE_SHAPE);
-const MOUTH_SHAPE_KEYS = ['curvature', 'width', 'asym', 'roundness', 'catness'];
+const MOUTH_SHAPE_KEYS = ['curvature', 'width', 'asym', 'roundness', 'catness', 'tongue'];
 
 /**
  * Coordinates StateManager, AnimationManager, EventEmitter, and FaceRenderer.
@@ -385,6 +385,7 @@ export class FaceController {
         asym: preset.asym,
         roundness: preset.roundness,
         catness: preset.catness ?? 0,
+        tongue: preset.tongue ?? 0,
       };
       shapeName = normalized === 'cat' ? 'w'
         : normalized === 'happy' ? 'smile'
@@ -394,10 +395,13 @@ export class FaceController {
         : normalized === 'smirk' ? 'curious'
         : normalized;
 
-      const isOpenShape = normalized === 'open' || normalized === 'surprised' || normalized === 'o' || normalized === 'sleepy';
+      const isOpenShape = normalized === 'open' || normalized === 'surprised' || normalized === 'o';
       if (isOpenShape) {
         explicitOpen = preset.open;
         this._mouthOpenFromShape = true;
+      } else if (normalized === 'sleepy') {
+        explicitOpen = preset.open;
+        this._mouthOpenFromShape = false;
       } else if (this._mouthOpenFromShape) {
         explicitOpen = preset.open;
         this._mouthOpenFromShape = false;
@@ -410,7 +414,7 @@ export class FaceController {
             this._warn('setMouth', `Mouth property "${key}" must be a finite number.`, shape[key]);
             return;
           }
-          patch[key] = shape[key];
+          patch[key] = key === 'tongue' ? clamp(shape[key], 0, 1) : shape[key];
         }
       }
       if (shape.open !== undefined) {
@@ -844,6 +848,7 @@ export class FaceController {
             asym: preset.mouth.asym,
             roundness: preset.mouth.roundness,
             catness: preset.mouth.catness ?? 0,
+            tongue: preset.mouth.tongue ?? 0,
           },
           duration,
           easing,
@@ -1010,6 +1015,7 @@ export class FaceController {
           asym: calmMouth.asym,
           roundness: calmMouth.roundness,
           catness: calmMouth.catness,
+          tongue: calmMouth.tongue ?? 0,
         },
         duration,
         easing,
