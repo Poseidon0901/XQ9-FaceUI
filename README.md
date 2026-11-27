@@ -8,7 +8,7 @@ A standalone, extensible 2D vector cat face engine for futuristic AI desktop com
 
 - **Pure `#000000` canvas** with crisp **rounded corners** (`22px` radius) in Electron windowed desktop mode (seamless edge-to-edge in fullscreen).
 - **White line-art facial geometry** (`#ffffff` by default, configurable via `setColor`) with **soft layered CSS neon glow**.
-- **Continuous parametric SVG contours** for both eyes and mouth—allowing smooth transitions between any two states without structural snaps.
+- **Continuous parametric SVG contours** for ears, eyes, and mouth—allowing smooth transitions between any two states without structural snaps.
 - **Viewport-proportional scaling** via canonical SVG `viewBox="-220 -170 440 340"` coordinates.
 
 ---
@@ -66,9 +66,9 @@ XQ9-FaceUI/
 
 ### Architectural Guarantees
 
-1. **Engine Independence**: `src/core/`, `src/renderer/`, `src/animation/`, and `src/styles/face.css` have zero dependency on Electron or the Playground.
+1. **Engine Independence**: `src/core/`, `src/renderer/`, `src/animation/`, `src/api/`, and `src/styles/face.css` have zero dependency on Electron or the Playground.
 2. **Electron Process Isolation**:
-   - **Main Process** (`electron/main.js`, `windowManager.js`, `trayManager.js`): Owns window creation, transparent frameless bounds, tray lifecycle, navigation lockdown, and strict IPC validation.
+   - **Main Process** (`electron/main.js`, `apiServer.js`, `windowManager.js`, `trayManager.js`): Owns window creation, transparent frameless bounds, tray lifecycle, the optional localhost HTTP API server, navigation lockdown, and strict IPC validation.
    - **Preload Process** (`electron/preload.js`): Uses `contextBridge` with `contextIsolation: true`, `nodeIntegration: false`, and `sandbox: true`—never exposing `ipcRenderer` or Node primitives.
    - **Renderer Process**: Runs the unmodified CatFace UI Face Engine + Playground UI.
 3. **Zero Idle CPU Waste**: `AnimationManager` automatically stops scheduling `requestAnimationFrame` whenever no transitions, blinks, speech, or idle animations are active.
@@ -94,8 +94,8 @@ npm install
 | :--- | :--- |
 | `npm start` | Launch the standalone floating Electron desktop avatar |
 | `npm run dev` | Launch Electron with detached DevTools for debugging |
-| `npm test` | Run both the Browser Face Engine API suite and Electron integration/security tests |
-| `npm run build` | Package the Windows desktop application (`dist/`) via `electron-builder` |
+| `npm test` | Run both the Browser Face Engine API suite (headless Chrome) and Electron integration/security tests |
+| `npm run build` | Package the portable Windows desktop application (`dist/`) via `electron-builder` |
 
 ### Browser Playground (No Electron Required)
 
@@ -167,17 +167,17 @@ Include `src/styles/face.css` and import from `src/index.js`:
 - `face.blink(options?)` — `{ eye?: 'both' | 'left' | 'right', duration?: number, intensity?: number }`
 - `face.blinkBoth(options?)` — Symmetric blink of both eyes
 - `face.configureBlink(options)` — `{ minInterval, maxInterval, duration, doubleBlinkChance }`
-- `face.setEyes(state, options?)` — Preset name, numeric openness (`0..1.4`), partial descriptor, or `{ left, right }`
+- `face.setEyes(state, options?)` — Preset name (`'open'`, `'neutral'`, `'closed'`, `'squint'`, `'wide'`, `'happy'`, `'sad'`, `'angry'`, `'surprised'`, `'sleepy'`, `'curious'`, `'winkLeft'`, `'winkRight'`, `'wink_left'`, `'wink_right'`), numeric openness (`0..1.4`), partial descriptor, or `{ left, right }`
 - `face.lookAt(x, y, options?)` — Normalized gaze coordinates clamped to `[-1, 1]`
 - `face.setEyeSize(size, options?)` — Eye size multiplier (`[0.4, 2.0]`)
 - `face.setEyeSpacing(spacing, options?)` — Horizontal spacing multiplier (`[0.5, 1.8]`)
 
-### Mouth
-- `face.setMouth(shape, options?)` — `'w'` (`'cat'`), `'neutral'`, `'smile'`, `'frown'`, `'angry'`, `'open'`, `'curious'`, `'flat'`, `'sleepy'`, or custom descriptor
+### Mouth & Text
+- `face.setMouth(shape, options?)` — `'w'` (`'cat'`), `'neutral'`, `'smile'` (`'happy'`), `'frown'` (`'sad'`), `'angry'`, `'open'` (`'surprised'`, `'o'`), `'curious'` (`'smirk'`), `'flat'` (`'line'`), `'sleepy'`, or custom descriptor (`{ curvature, width, open, asym, roundness, catness }`)
 - `face.setMouthOpen(value, options?)` — Baseline opening clamped to `[0, 1]`
 - `face.talk(level = 0.6)` — Organic speech modulation (`[0, 1]`)
 - `face.stopTalking()` — Ease mouth closed smoothly
-- `face.showText(msg, duration = 1000, color?, speak = true)` — Displays neon text at center bottom (`bottom: 20%`) for `duration` ms (skips if `msg` is empty); defaults text color to the face color and optionally plays talking animation until `duration` ends
+- `face.showText(msg, duration = 1000, color?, speak = true)` — Displays a centered bottom neon HUD caption (`bottom: clamp(12px, 8.5%, 38px)`) with a countdown bar and voice-wave indicator for `duration` ms (`[50, 60000]`; skips if `msg` is empty); automatically selects monospace for English/ASCII and `Noto Sans` for non-English scripts, defaults text color to the face color, and optionally plays talking animation until `duration` ends
 
 ### Expressions
 - `face.expression(name, options?)` — `'neutral'`, `'happy'`, `'sad'`, `'angry'`, `'surprised'`, `'curious'`, `'sleepy'` (`{ duration, easing, preserveEyes, preserveMouth }`)
@@ -186,7 +186,7 @@ Include `src/styles/face.css` and import from `src/index.js`:
 - `face.idle(enabled = true)`
 - `face.sleep(options?)` / `face.wake(options?)`
 - `face.stopAnimation()`
-- `face.reset(options?)`
+- `face.reset(options?)` — (`{ immediate?, idle?, duration?, easing? }`)
 - `face.getState()` / `face.destroy()`
 
 ### Appearance
@@ -197,7 +197,7 @@ Include `src/styles/face.css` and import from `src/index.js`:
 
 ### Events
 - `face.on(event, callback)` / `face.once(event, callback)` / `face.off(event, callback)` / `face.emit(event, data)`
-- Events: `blink`, `expressionChange`, `animationStart`, `animationComplete`, `stateChange`, `talkStart`, `talkStop`, `sleep`, `wake`, `warning`
+- Events: `blink`, `expressionChange`, `animationStart`, `animationComplete`, `stateChange`, `talkStart`, `talkStop`, `textStart`, `textEnd`, `sleep`, `wake`, `warning`
 
 ---
 
@@ -205,12 +205,12 @@ Include `src/styles/face.css` and import from `src/index.js`:
 
 Inside **Controls → API Endpoint Server**, you can configure the editable **Host** (default `127.0.0.1`) and **Port** (default `5432`) and start/stop the HTTP API server:
 
-- `GET /health` — Server status, port, and schema version
-- `GET /schema` — Full machine-readable command & parameter schema ([faceApiSchema.json](src/api/faceApiSchema.json))
-- `GET /state` — Current `face.getState()` snapshot
+- `GET /health` (or `GET /`) — Server status, host, port, and schema version
+- `GET /schema` (or `GET /api/schema`) — Full machine-readable command & parameter schema ([faceApiSchema.json](src/api/faceApiSchema.json))
+- `GET /state` (or `GET /api/state`) — Current `face.getState()` snapshot
 - `POST /api/:action` — Invoke any action directly with JSON params (e.g. `POST /api/expression` with `{"name":"happy","options":{"duration":300}}`) or `?wait=false`
 - `POST /api/call` — Unified RPC call (`{"action":"showText","params":{"msg":"Hello!","duration":1500}}` or `"args":[...]`)
-- `POST /api/batch` — Execute multiple validated steps in `"sequence"` or `"parallel"` mode
+- `POST /api/batch` — Execute multiple validated steps in `"sequence"` or `"parallel"` mode (`stopOnError` supported)
 
 ### Adding New Functions in the Future
 
