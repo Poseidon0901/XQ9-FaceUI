@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>CatFace UI</title>
+    <link rel="stylesheet" href="./src/styles/face.css" />
+    <link rel="stylesheet" href="./src/styles/playground.css" />
+  </head>
+  <body>
+    <div id="playground-shell" class="pg-shell">
+      <main class="pg-stage-pane">
+        <div id="face-mount" class="pg-face-mount"></div>
+
+        <div id="desktop-controls" class="pg-desktop-bar" hidden aria-label="Desktop window controls">
+          <button id="desktop-pin-btn" class="pg-desktop-btn is-active" type="button" title="Toggle Always on Top">
+            Pin
+          </button>
+          <button id="desktop-fullscreen-btn" class="pg-desktop-btn" type="button" title="Toggle Fullscreen (F11)">
+            Full
+          </button>
+          <button id="desktop-panel-btn" class="pg-desktop-btn" type="button" title="Toggle Playground Controls">
+            Controls
+          </button>
+          <button id="desktop-hide-btn" class="pg-desktop-btn" type="button" title="Hide to System Tray">
+            Hide
+          </button>
+          <button id="desktop-quit-btn" class="pg-desktop-btn pg-desktop-btn-close" type="button" title="Quit Application">
+            ×
+          </button>
+        </div>
+      </main>
+
+      <button
+        id="panel-toggle"
+        class="pg-panel-toggle"
+        type="button"
+        aria-expanded="true"
+        title="Toggle developer controls"
+      >
+        Hide
+      </button>
+
+      <aside class="pg-dock" aria-label="CatFace UI Developer Playground">
+        <header class="pg-dock-header">
+          <h1 class="pg-dock-title">CatFace UI</h1>
+          <span class="pg-dock-subtitle">v1.0 · API Playground</span>
+        </header>
+
+        <div id="playground-controls"></div>
+        <div id="playground-console"></div>
+      </aside>
+    </div>
+
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>

@@ -1,0 +1,585 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "version": "1.0.0",
+  "title": "CatFace UI API Schema",
+  "description": "Declarative command schema for CatFace UI. Add a new action entry here after implementing the method on Face / FaceController to expose it automatically via the API Endpoint Server.",
+  "defaultHost": "127.0.0.1",
+  "defaultPort": 5432,
+  "definitions": {
+    "easingName": {
+      "type": "string",
+      "enum": [
+        "linear",
+        "easeInQuad",
+        "easeOutQuad",
+        "easeInOutQuad",
+        "easeOutCubic",
+        "easeInOutCubic",
+        "easeOutQuart",
+        "easeInOutSine",
+        "easeOutBack"
+      ]
+    },
+    "transitionOptions": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "duration": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 5000,
+          "description": "Transition duration in milliseconds."
+        },
+        "easing": {
+          "$ref": "#/definitions/easingName"
+        }
+      }
+    },
+    "expressionName": {
+      "type": "string",
+      "caseInsensitive": true,
+      "enum": [
+        "neutral",
+        "happy",
+        "sad",
+        "angry",
+        "surprised",
+        "curious",
+        "sleepy"
+      ]
+    },
+    "eyeStateName": {
+      "type": "string",
+      "caseInsensitive": true,
+      "enum": [
+        "open",
+        "neutral",
+        "closed",
+        "squint",
+        "wide",
+        "happy",
+        "sad",
+        "angry",
+        "surprised",
+        "sleepy",
+        "winkLeft",
+        "winkRight",
+        "wink_left",
+        "wink_right",
+        "curious"
+      ]
+    },
+    "eyeShapeObject": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "openness": { "type": "number", "minimum": 0, "maximum": 1.4 },
+        "widthScale": { "type": "number", "minimum": 0.2, "maximum": 3 },
+        "heightScale": { "type": "number", "minimum": 0.2, "maximum": 3 },
+        "arch": { "type": "number", "minimum": -40, "maximum": 40 },
+        "innerTilt": { "type": "number", "minimum": -40, "maximum": 40 },
+        "outerTilt": { "type": "number", "minimum": -40, "maximum": 40 },
+        "topFlatten": { "type": "number", "minimum": 0, "maximum": 1 },
+        "roundness": { "type": "number", "minimum": 0, "maximum": 1 },
+        "offsetX": { "type": "number", "minimum": -50, "maximum": 50 },
+        "offsetY": { "type": "number", "minimum": -50, "maximum": 50 }
+      }
+    },
+    "singleEyeInput": {
+      "oneOf": [
+        { "$ref": "#/definitions/eyeStateName" },
+        { "type": "number", "minimum": 0, "maximum": 1.4 },
+        { "$ref": "#/definitions/eyeShapeObject" }
+      ]
+    },
+    "eyeStateInput": {
+      "oneOf": [
+        { "$ref": "#/definitions/singleEyeInput" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "minProperties": 1,
+          "properties": {
+            "left": { "$ref": "#/definitions/singleEyeInput" },
+            "right": { "$ref": "#/definitions/singleEyeInput" }
+          }
+        }
+      ]
+    },
+    "mouthShapeName": {
+      "type": "string",
+      "caseInsensitive": true,
+      "enum": [
+        "w",
+        "cat",
+        "neutral",
+        "smile",
+        "happy",
+        "frown",
+        "sad",
+        "angry",
+        "open",
+        "surprised",
+        "o",
+        "curious",
+        "smirk",
+        "flat",
+        "line",
+        "sleepy"
+      ]
+    },
+    "mouthShapeObject": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "curvature": { "type": "number", "minimum": -2, "maximum": 2 },
+        "width": { "type": "number", "minimum": 4, "maximum": 120 },
+        "open": { "type": "number", "minimum": 0, "maximum": 1 },
+        "asym": { "type": "number", "minimum": -2, "maximum": 2 },
+        "roundness": { "type": "number", "minimum": 0, "maximum": 1 },
+        "catness": { "type": "number", "minimum": 0, "maximum": 1 }
+      }
+    },
+    "mouthShapeInput": {
+      "oneOf": [
+        { "$ref": "#/definitions/mouthShapeName" },
+        { "$ref": "#/definitions/mouthShapeObject" }
+      ]
+    },
+    "blinkOptions": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "eye": {
+          "type": "string",
+          "enum": ["both", "left", "right"],
+          "default": "both"
+        },
+        "duration": {
+          "type": "number",
+          "minimum": 60,
+          "maximum": 1500
+        },
+        "intensity": {
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 1,
+          "default": 1
+        }
+      }
+    },
+    "blinkBothOptions": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "duration": {
+          "type": "number",
+          "minimum": 60,
+          "maximum": 1500
+        },
+        "intensity": {
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 1,
+          "default": 1
+        }
+      }
+    },
+    "configureBlinkOptions": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "minInterval": { "type": "number", "minimum": 300 },
+        "maxInterval": { "type": "number", "minimum": 300 },
+        "duration": { "type": "number", "minimum": 60, "maximum": 1500 },
+        "doubleBlinkChance": { "type": "number", "minimum": 0, "maximum": 1 }
+      }
+    },
+    "expressionOptions": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "duration": { "type": "number", "minimum": 0, "maximum": 5000 },
+        "easing": { "$ref": "#/definitions/easingName" },
+        "preserveEyes": { "type": "boolean", "default": false },
+        "preserveMouth": { "type": "boolean", "default": false }
+      }
+    },
+    "resetOptions": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "immediate": { "type": "boolean", "default": false },
+        "idle": { "type": "boolean", "default": true },
+        "duration": { "type": "number", "minimum": 0, "maximum": 5000 },
+        "easing": { "$ref": "#/definitions/easingName" }
+      }
+    }
+  },
+  "actions": {
+    "blink": {
+      "method": "blink",
+      "category": "eyes",
+      "description": "Trigger a blink animation on both eyes or a single eye.",
+      "async": true,
+      "spreadObject": true,
+      "params": [
+        {
+          "name": "options",
+          "required": false,
+          "schema": { "$ref": "#/definitions/blinkOptions" }
+        }
+      ]
+    },
+    "blinkBoth": {
+      "method": "blinkBoth",
+      "category": "eyes",
+      "description": "Explicitly blink both eyes symmetrically.",
+      "async": true,
+      "spreadObject": true,
+      "params": [
+        {
+          "name": "options",
+          "required": false,
+          "schema": { "$ref": "#/definitions/blinkBothOptions" }
+        }
+      ]
+    },
+    "configureBlink": {
+      "method": "configureBlink",
+      "category": "eyes",
+      "description": "Configure autonomous randomized blink intervals, duration, and double-blink probability.",
+      "async": false,
+      "spreadObject": true,
+      "params": [
+        {
+          "name": "options",
+          "required": true,
+          "schema": { "$ref": "#/definitions/configureBlinkOptions" }
+        }
+      ]
+    },
+    "setEyes": {
+      "method": "setEyes",
+      "category": "eyes",
+      "description": "Set eye shape/openness via preset name, numeric openness, descriptor object, or per-eye map.",
+      "async": false,
+      "params": [
+        {
+          "name": "state",
+          "required": true,
+          "schema": { "$ref": "#/definitions/eyeStateInput" }
+        },
+        {
+          "name": "options",
+          "required": false,
+          "schema": { "$ref": "#/definitions/transitionOptions" }
+        }
+      ]
+    },
+    "lookAt": {
+      "method": "lookAt",
+      "category": "eyes",
+      "description": "Smoothly shift gaze direction in normalized coordinates [-1..1].",
+      "async": false,
+      "params": [
+        {
+          "name": "x",
+          "required": true,
+          "schema": { "type": "number", "minimum": -1, "maximum": 1 }
+        },
+        {
+          "name": "y",
+          "required": true,
+          "schema": { "type": "number", "minimum": -1, "maximum": 1 }
+        },
+        {
+          "name": "options",
+          "required": false,
+          "schema": { "$ref": "#/definitions/transitionOptions" }
+        }
+      ]
+    },
+    "setEyeSize": {
+      "method": "setEyeSize",
+      "category": "eyes",
+      "description": "Set proportional eye size multiplier [0.4..2.0].",
+      "async": false,
+      "params": [
+        {
+          "name": "size",
+          "required": true,
+          "schema": { "type": "number", "minimum": 0.4, "maximum": 2.0 }
+        },
+        {
+          "name": "options",
+          "required": false,
+          "schema": { "$ref": "#/definitions/transitionOptions" }
+        }
+      ]
+    },
+    "setEyeSpacing": {
+      "method": "setEyeSpacing",
+      "category": "eyes",
+      "description": "Set horizontal spacing multiplier between eyes [0.5..1.8].",
+      "async": false,
+      "params": [
+        {
+          "name": "spacing",
+          "required": true,
+          "schema": { "type": "number", "minimum": 0.5, "maximum": 1.8 }
+        },
+        {
+          "name": "options",
+          "required": false,
+          "schema": { "$ref": "#/definitions/transitionOptions" }
+        }
+      ]
+    },
+    "setMouth": {
+      "method": "setMouth",
+      "category": "mouth",
+      "description": "Set mouth shape preset or custom parametric descriptor.",
+      "async": false,
+      "params": [
+        {
+          "name": "shape",
+          "required": true,
+          "schema": { "$ref": "#/definitions/mouthShapeInput" }
+        },
+        {
+          "name": "options",
+          "required": false,
+          "schema": { "$ref": "#/definitions/transitionOptions" }
+        }
+      ]
+    },
+    "setMouthOpen": {
+      "method": "setMouthOpen",
+      "category": "mouth",
+      "description": "Set baseline mouth openness [0..1].",
+      "async": false,
+      "params": [
+        {
+          "name": "value",
+          "required": true,
+          "schema": { "type": "number", "minimum": 0, "maximum": 1 }
+        },
+        {
+          "name": "options",
+          "required": false,
+          "schema": { "$ref": "#/definitions/transitionOptions" }
+        }
+      ]
+    },
+    "talk": {
+      "method": "talk",
+      "category": "mouth",
+      "description": "Start or update live speech mouth modulation at energy level [0..1].",
+      "async": false,
+      "params": [
+        {
+          "name": "level",
+          "required": false,
+          "default": 0.6,
+          "schema": { "type": "number", "minimum": 0, "maximum": 1 }
+        }
+      ]
+    },
+    "stopTalking": {
+      "method": "stopTalking",
+      "category": "mouth",
+      "description": "Stop speech modulation and ease mouth closed smoothly.",
+      "async": false,
+      "params": []
+    },
+    "showText": {
+      "method": "showText",
+      "category": "mouth",
+      "description": "Display neon text at center bottom for duration ms, optionally playing talking animation.",
+      "async": true,
+      "params": [
+        {
+          "name": "msg",
+          "required": true,
+          "schema": { "type": "string", "minLength": 1, "nonBlank": true }
+        },
+        {
+          "name": "duration",
+          "required": false,
+          "default": 1000,
+          "schema": { "type": "number", "minimum": 50, "maximum": 60000 }
+        },
+        {
+          "name": "color",
+          "required": false,
+          "schema": { "type": "string", "minLength": 1, "nonBlank": true }
+        },
+        {
+          "name": "speak",
+          "required": false,
+          "default": true,
+          "schema": { "type": "boolean" }
+        }
+      ]
+    },
+    "expression": {
+      "method": "expression",
+      "category": "expressions",
+      "description": "Transition to a named expression preset.",
+      "async": true,
+      "params": [
+        {
+          "name": "name",
+          "required": true,
+          "schema": { "$ref": "#/definitions/expressionName" }
+        },
+        {
+          "name": "options",
+          "required": false,
+          "schema": { "$ref": "#/definitions/expressionOptions" }
+        }
+      ]
+    },
+    "idle": {
+      "method": "idle",
+      "category": "animation",
+      "description": "Enable or disable autonomous idle movement and natural blinking.",
+      "async": false,
+      "params": [
+        {
+          "name": "enabled",
+          "required": false,
+          "default": true,
+          "schema": { "type": "boolean" }
+        }
+      ]
+    },
+    "sleep": {
+      "method": "sleep",
+      "category": "animation",
+      "description": "Transition smoothly into sleeping mode and pause autonomous blink/idle motion.",
+      "async": true,
+      "spreadObject": true,
+      "params": [
+        {
+          "name": "options",
+          "required": false,
+          "schema": { "$ref": "#/definitions/transitionOptions" }
+        }
+      ]
+    },
+    "wake": {
+      "method": "wake",
+      "category": "animation",
+      "description": "Wake from sleeping mode and restore previous expression and idle behavior.",
+      "async": true,
+      "spreadObject": true,
+      "params": [
+        {
+          "name": "options",
+          "required": false,
+          "schema": { "$ref": "#/definitions/transitionOptions" }
+        }
+      ]
+    },
+    "stopAnimation": {
+      "method": "stopAnimation",
+      "category": "animation",
+      "description": "Stop all running animations and freeze the face cleanly at its current pose.",
+      "async": false,
+      "params": []
+    },
+    "reset": {
+      "method": "reset",
+      "category": "animation",
+      "description": "Reset all facial, gaze, and appearance properties back to defaults.",
+      "async": false,
+      "spreadObject": true,
+      "params": [
+        {
+          "name": "options",
+          "required": false,
+          "schema": { "$ref": "#/definitions/resetOptions" }
+        }
+      ]
+    },
+    "setColor": {
+      "method": "setColor",
+      "category": "appearance",
+      "description": "Set line-art and neon glow color using any valid CSS color string.",
+      "async": false,
+      "params": [
+        {
+          "name": "color",
+          "required": true,
+          "schema": { "type": "string", "minLength": 1, "nonBlank": true }
+        }
+      ]
+    },
+    "setGlow": {
+      "method": "setGlow",
+      "category": "appearance",
+      "description": "Set soft neon glow intensity [0..2].",
+      "async": false,
+      "params": [
+        {
+          "name": "intensity",
+          "required": true,
+          "schema": { "type": "number", "minimum": 0, "maximum": 2 }
+        },
+        {
+          "name": "options",
+          "required": false,
+          "schema": { "$ref": "#/definitions/transitionOptions" }
+        }
+      ]
+    },
+    "setGlowRadius": {
+      "method": "setGlowRadius",
+      "category": "appearance",
+      "description": "Set layered glow blur radius in px [0..80].",
+      "async": false,
+      "params": [
+        {
+          "name": "radius",
+          "required": true,
+          "schema": { "type": "number", "minimum": 0, "maximum": 80 }
+        },
+        {
+          "name": "options",
+          "required": false,
+          "schema": { "$ref": "#/definitions/transitionOptions" }
+        }
+      ]
+    },
+    "setScale": {
+      "method": "setScale",
+      "category": "appearance",
+      "description": "Set face scale factor [0.25..2.5].",
+      "async": false,
+      "params": [
+        {
+          "name": "scale",
+          "required": true,
+          "schema": { "type": "number", "minimum": 0.25, "maximum": 2.5 }
+        },
+        {
+          "name": "options",
+          "required": false,
+          "schema": { "$ref": "#/definitions/transitionOptions" }
+        }
+      ]
+    },
+    "getState": {
+      "method": "getState",
+      "category": "inspection",
+      "description": "Return a snapshot of current target state and metadata.",
+      "async": false,
+      "params": []
+    }
+  }
+}

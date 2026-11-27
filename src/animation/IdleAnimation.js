@@ -1,0 +1,91 @@
+/**
+ * Procedural idle motion driver producing subtle organic breathing,
+ * gaze micro-drift, and liveliness layered additively over base user state.
+ * Smoothly damps back to zero when disabled so the rAF loop can sleep.
+ */
+export class IdleAnimation {
+  /**
+   * @param {{ gazeX: number, gazeY: number, scaleOffset: number, eyeOpenOffset: number }} idleModifier
+   */
+  constructor(idleModifier) {
+    this.idleModifier = idleModifier;
+    this.enabled = true;
+    this._time = Math.random() * 100; // Desynced natural starting phase
+    this._blend = 1; // 1 = active, 0 = settled off
+  }
+
+  /**
+   * Enable or disable subtle idle motion.
+   * @param {boolean} enabled
+   */
+  setEnabled(enabled) {
+    this.enabled = Boolean(enabled);
+  }
+
+  /**
+   * Immediately zero out idle offsets (used by stopAnimation / instant reset).
+   */
+  resetImmediate() {
+    this._blend = this.enabled ? 1 : 0;
+    this.idleModifier.gazeX = 0;
+    this.idleModifier.gazeY = 0;
+    this.idleModifier.scaleOffset = 0;
+    this.idleModifier.eyeOpenOffset = 0;
+    this.idleModifier.earLeftDroop = 0;
+    this.idleModifier.earRightDroop = 0;
+  }
+
+  /**
+   * True when idle is enabled OR still damping back down to rest.
+   * @returns {boolean}
+   */
+  isActive() {
+    return this.enabled || this._blend > 0.001;
+  }
+
+  /**
+   * Advance procedural idle motion by dt milliseconds.
+   * Mutates idleModifier in place to avoid per-frame allocations.
+   * @param {number} dt
+   */
+  step(dt) {
+    const dtSec = dt * 0.001;
+    const blendRate = dtSec * 3.5;
+
+    if (this.enabled) {
+      this._blend = Math.min(1, this._blend + blendRate);
+      this._time += dtSec;
+    } else {
+      this._blend = Math.max(0, this._blend - blendRate);
+      if (this._blend <= 0.001) {
+        this._blend = 0;
+        this.idleModifier.gazeX = 0;
+        this.idleModifier.gazeY = 0;
+        this.idleModifier.scaleOffset = 0;
+        this.idleModifier.eyeOpenOffset = 0;
+        this.idleModifier.earLeftDroop = 0;
+        this.idleModifier.earRightDroop = 0;
+        return;
+      }
+    }
+
+    const t = this._time;
+    const w = this._blend;
+
+    // Incommensurable smooth sine harmonics for organic non-repetitive micro-drift
+    const driftX = (Math.sin(t * 0.43) * 0.65 + Math.sin(t * 1.13 + 1.4) * 0.35) * 0.055;
+    const driftY = (Math.sin(t * 0.37 + 0.8) * 0.65 + Math.cos(t * 0.91) * 0.35) * 0.036;
+    const breathScale = Math.sin(t * 1.35) * 0.011;
+    const microOpen = Math.sin(t * 0.85 + 2.1) * 0.014;
+    // Gentle cat ear micro-sway + occasional crisp flick
+    const earSway = Math.sin(t * 1.1) * 0.025;
+    const flickCycle = Math.pow(Math.max(0, Math.sin(t * 0.47)), 28) * 0.14;
+
+    this.idleModifier.gazeX = driftX * w;
+    this.idleModifier.gazeY = driftY * w;
+    this.idleModifier.scaleOffset = breathScale * w;
+    this.idleModifier.eyeOpenOffset = microOpen * w;
+    this.idleModifier.earLeftDroop = (earSway + flickCycle) * w;
+    this.idleModifier.earRightDroop = -earSway * w;
+  }
+}

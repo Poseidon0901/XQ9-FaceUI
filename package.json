@@ -1,0 +1,47 @@
+{
+  "name": "catface-ui",
+  "version": "1.0.0",
+  "description": "CatFace UI — standalone minimalist 2D animated neon cat face engine with Electron desktop avatar runtime and developer playground.",
+  "author": "XQ9",
+  "main": "electron/main.js",
+  "scripts": {
+    "start": "electron .",
+    "dev": "electron . --dev",
+    "test": "node tests/run-tests.mjs",
+    "build": "electron-builder --win"
+  },
+  "keywords": [
+    "electron",
+    "svg",
+    "neon",
+    "avatar",
+    "face-engine",
+    "desktop-companion"
+  ],
+  "license": "MIT",
+  "devDependencies": {
+    "electron": "^35.0.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.xq9.catfaceui",
+    "productName": "CatFace UI",
+    "compression": "normal",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "electron/**/*",
+      "src/**/*",
+      "index.html",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        "portable"
+      ],
+      "icon": "electron/assets/icon.ico",
+      "signAndEditExecutable": false
+    }
+  }
+}
