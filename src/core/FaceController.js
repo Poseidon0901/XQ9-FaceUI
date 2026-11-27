@@ -274,11 +274,35 @@ export class FaceController {
     const clampedX = clamp(nx, -1, 1);
     const clampedY = clamp(ny, -1, 1);
 
+    const prevX = this.state.current.gaze.x;
+    const prevY = this.state.current.gaze.y;
+    const dist = Math.hypot(clampedX - prevX, clampedY - prevY);
+
     this.state.target.gaze.x = clampedX;
     this.state.target.gaze.y = clampedY;
 
-    const duration = this._resolveDuration(options, 240);
-    const easing = this._resolveEasing(options, 'easeOutCubic');
+    // Biologically-informed adaptive saccade duration based on distance
+    const defaultDuration = Math.round(Math.min(320, Math.max(90, 110 + dist * 95)));
+    const duration = this._resolveDuration(options, defaultDuration);
+    const easing = this._resolveEasing(options, 'saccade');
+
+    // Natural coordinated blink on significant gaze shifts across the visual field
+    const shouldBlink =
+      options.blink !== false &&
+      dist >= 0.65 &&
+      duration >= 100 &&
+      this.state.meta.idleEnabled &&
+      !this.state.meta.isSleeping &&
+      !this.animation.isBlinking();
+
+    if (shouldBlink) {
+      const blinkDuration = Math.min(200, Math.max(130, Math.round(duration * 0.85)));
+      this.animation.blink({
+        duration: blinkDuration,
+        intensity: 0.72,
+        _autonomous: true,
+      });
+    }
 
     this.animation.runTransition({
       channel: 'gaze',

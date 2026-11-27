@@ -12,6 +12,11 @@ export class IdleAnimation {
     this.enabled = true;
     this._time = Math.random() * 100; // Desynced natural starting phase
     this._blend = 1; // 1 = active, 0 = settled off
+    this._microSaccadeTimer = 1.4 + Math.random() * 1.6;
+    this._microSaccadeX = 0;
+    this._microSaccadeY = 0;
+    this._targetMicroX = 0;
+    this._targetMicroY = 0;
   }
 
   /**
@@ -27,6 +32,11 @@ export class IdleAnimation {
    */
   resetImmediate() {
     this._blend = this.enabled ? 1 : 0;
+    this._microSaccadeX = 0;
+    this._microSaccadeY = 0;
+    this._targetMicroX = 0;
+    this._targetMicroY = 0;
+    this._microSaccadeTimer = 1.4 + Math.random() * 1.6;
     this.idleModifier.gazeX = 0;
     this.idleModifier.gazeY = 0;
     this.idleModifier.scaleOffset = 0;
@@ -55,10 +65,27 @@ export class IdleAnimation {
     if (this.enabled) {
       this._blend = Math.min(1, this._blend + blendRate);
       this._time += dtSec;
+
+      // Fixational micro-saccades: realistic tiny exploratory eye shifts during fixation
+      this._microSaccadeTimer -= dtSec;
+      if (this._microSaccadeTimer <= 0) {
+        this._microSaccadeTimer = 1.3 + Math.random() * 2.2;
+        const angle = Math.random() * Math.PI * 2;
+        const mag = 0.008 + Math.random() * 0.016;
+        this._targetMicroX = Math.cos(angle) * mag;
+        this._targetMicroY = Math.sin(angle) * mag * 0.65;
+      }
+      const saccadeRate = Math.min(1, dtSec * 16);
+      this._microSaccadeX += (this._targetMicroX - this._microSaccadeX) * saccadeRate;
+      this._microSaccadeY += (this._targetMicroY - this._microSaccadeY) * saccadeRate;
     } else {
       this._blend = Math.max(0, this._blend - blendRate);
       if (this._blend <= 0.001) {
         this._blend = 0;
+        this._microSaccadeX = 0;
+        this._microSaccadeY = 0;
+        this._targetMicroX = 0;
+        this._targetMicroY = 0;
         this.idleModifier.gazeX = 0;
         this.idleModifier.gazeY = 0;
         this.idleModifier.scaleOffset = 0;
@@ -81,8 +108,8 @@ export class IdleAnimation {
     const earSway = Math.sin(t * 1.1) * 0.025;
     const flickCycle = Math.pow(Math.max(0, Math.sin(t * 0.47)), 28) * 0.14;
 
-    this.idleModifier.gazeX = driftX * w;
-    this.idleModifier.gazeY = driftY * w;
+    this.idleModifier.gazeX = (driftX + this._microSaccadeX) * w;
+    this.idleModifier.gazeY = (driftY + this._microSaccadeY) * w;
     this.idleModifier.scaleOffset = breathScale * w;
     this.idleModifier.eyeOpenOffset = microOpen * w;
     this.idleModifier.earLeftDroop = (earSway + flickCycle) * w;

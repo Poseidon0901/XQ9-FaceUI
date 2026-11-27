@@ -718,23 +718,31 @@ export class ControlPanel {
   _bindGazePad() {
     let dragging = false;
 
-    const updateFromPointer = (clientX, clientY) => {
+    const updateFromPointer = (clientX, clientY, isDrag = false) => {
       const rect = this._gazePad.getBoundingClientRect();
       if (!rect.width || !rect.height) return;
       const nx = Math.max(-1, Math.min(1, ((clientX - rect.left) / rect.width) * 2 - 1));
       const ny = Math.max(-1, Math.min(1, ((clientY - rect.top) / rect.height) * 2 - 1));
-      this.face.lookAt(Number(nx.toFixed(2)), Number(ny.toFixed(2)));
+      const targetX = Number(nx.toFixed(2));
+      const targetY = Number(ny.toFixed(2));
+      if (isDrag) {
+        // High-responsiveness smooth tracking while dragging across the pad
+        this.face.lookAt(targetX, targetY, { duration: 60, easing: 'easeOutQuad', blink: false });
+      } else {
+        // Natural saccade with biological distance-adaptive timing and gaze-evoked blink
+        this.face.lookAt(targetX, targetY);
+      }
     };
 
     const onPointerDown = (e) => {
       dragging = true;
       this._gazePad.setPointerCapture(e.pointerId);
-      updateFromPointer(e.clientX, e.clientY);
+      updateFromPointer(e.clientX, e.clientY, false);
     };
 
     const onPointerMove = (e) => {
       if (!dragging) return;
-      updateFromPointer(e.clientX, e.clientY);
+      updateFromPointer(e.clientX, e.clientY, true);
     };
 
     const onPointerUp = (e) => {
@@ -748,10 +756,10 @@ export class ControlPanel {
     const onKeyDown = (e) => {
       const step = 0.15;
       const { x, y } = this.face.getState().gaze;
-      if (e.key === 'ArrowLeft') { e.preventDefault(); this.face.lookAt(x - step, y); }
-      if (e.key === 'ArrowRight') { e.preventDefault(); this.face.lookAt(x + step, y); }
-      if (e.key === 'ArrowUp') { e.preventDefault(); this.face.lookAt(x, y - step); }
-      if (e.key === 'ArrowDown') { e.preventDefault(); this.face.lookAt(x, y + step); }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); this.face.lookAt(Number(Math.max(-1, x - step).toFixed(2)), y); }
+      if (e.key === 'ArrowRight') { e.preventDefault(); this.face.lookAt(Number(Math.min(1, x + step).toFixed(2)), y); }
+      if (e.key === 'ArrowUp') { e.preventDefault(); this.face.lookAt(x, Number(Math.max(-1, y - step).toFixed(2))); }
+      if (e.key === 'ArrowDown') { e.preventDefault(); this.face.lookAt(x, Number(Math.min(1, y + step).toFixed(2))); }
     };
 
     this._gazePad.addEventListener('pointerdown', onPointerDown);

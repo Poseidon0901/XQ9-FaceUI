@@ -137,6 +137,14 @@ export class AnimationManager {
   }
 
   /**
+   * Check whether a blink animation is currently running.
+   * @returns {boolean}
+   */
+  isBlinking() {
+    return this.blinkAnimation.isAnimating();
+  }
+
+  /**
    * Toggle idle behavior (micro-motion + natural randomized blinking).
    * @param {boolean} enabled
    */

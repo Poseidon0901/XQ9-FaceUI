@@ -46,10 +46,20 @@ export class EarRenderer {
     const gx = gaze.x * 5;
     const gy = gaze.y * 3;
 
-    const perk = ear.perk ?? 1.0;
+    // Cat ear swivel and attention towards gaze direction
+    const isTargetSide = (dir === -1 && gaze.x < 0) || (dir === 1 && gaze.x > 0);
+    const sideGazeMag = Math.abs(gaze.x);
+    const earPerkFromGaze = isTargetSide ? sideGazeMag * 0.12 : -sideGazeMag * 0.04;
+    const earPerkFromVertical = gaze.y < 0 ? (-gaze.y) * 0.08 : -gaze.y * 0.04;
+
+    const perk = (ear.perk ?? 1.0) + earPerkFromGaze + earPerkFromVertical;
     const droop = ear.droop ?? 0;
     const flare = ear.flare ?? 0;
     const roundness = Math.min(0.25, Math.max(0.06, ear.roundness ?? 0.14));
+
+    // Ear tip subtle swivel towards gaze target
+    const tipGazeShiftX = gaze.x * 4;
+    const tipGazeShiftY = (gaze.y < 0 ? gaze.y * 4 : gaze.y * 2) - (isTargetSide ? sideGazeMag * 2 : 0);
 
     const ix = dir * (48 + spacingShift + flare * 6) + gx;
     const iy = -34 + droop * 14 + gy;
@@ -57,8 +67,8 @@ export class EarRenderer {
     const ox = dir * (120 + spacingShift + flare * 24) + gx;
     const oy = -20 + droop * 22 + gy;
 
-    const tx = dir * (102 + spacingShift + flare * 38) + gx;
-    const ty = -102 + (1 - perk) * 32 + droop * 32 + gy;
+    const tx = dir * (102 + spacingShift + flare * 38) + gx + tipGazeShiftX;
+    const ty = -102 + (1 - perk) * 32 + droop * 32 + gy + tipGazeShiftY;
 
     // Rounded apex corner points along incoming inner and outgoing outer edges
     const t1x = lerp(tx, ix, roundness);

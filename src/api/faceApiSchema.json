@@ -17,7 +17,8 @@
         "easeInOutCubic",
         "easeOutQuart",
         "easeInOutSine",
-        "easeOutBack"
+        "easeOutBack",
+        "saccade"
       ]
     },
     "transitionOptions": {
@@ -32,6 +33,10 @@
         },
         "easing": {
           "$ref": "#/definitions/easingName"
+        },
+        "blink": {
+          "type": "boolean",
+          "description": "Whether to coordinate a natural saccadic blink on large gaze shifts."
         }
       }
     },

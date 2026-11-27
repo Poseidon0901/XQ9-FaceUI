@@ -54,8 +54,10 @@ export class MouthRenderer {
     const roundness = clamp(mouth.roundness ?? 0.55, 0.1, 1);
     const catness = clamp(mouth.catness ?? 0, 0, 1);
 
-    // Gently compact horizontal span when opening wide into an O shape
-    const baseHalfW = mouth.width ?? 35;
+    // Gently compact horizontal span when opening wide into an O shape,
+    // plus subtle 3D perspective foreshortening on lateral gaze
+    const mouthPerspective = 1 - Math.abs(gaze.x) * 0.05;
+    const baseHalfW = (mouth.width ?? 35) * mouthPerspective;
     const w = baseHalfW * (1 - open * 0.1 * (1 - Math.abs(curvature)));
 
     const cornerOffsetY = -curvature * 9;

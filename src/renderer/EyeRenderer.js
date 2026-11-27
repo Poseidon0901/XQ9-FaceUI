@@ -41,31 +41,43 @@ export class EyeRenderer {
    */
   _buildEyePath(side, eye, gaze, eyeSize, eyeSpacing) {
     const isLeft = side === 'left';
-    const baseSpacingX = 64 * eyeSpacing;
+    // 3D perspective foreshortening of inter-eye distance as head turns
+    const gazeSpacingMod = 1 - Math.abs(gaze.x) * 0.035;
+    const baseSpacingX = 64 * eyeSpacing * gazeSpacingMod;
     const baseY = 16;
 
-    // 2.5D subtle gaze translation & slight perspective foreshortening
+    // 2.5D subtle gaze translation & perspective foreshortening
     const gazeShiftX = gaze.x * 26;
     const gazeShiftY = gaze.y * 17;
     const perspectiveScale = isLeft
-      ? 1 - Math.max(0, -gaze.x) * 0.045
-      : 1 - Math.max(0, gaze.x) * 0.045;
+      ? 1 - Math.max(0, -gaze.x) * 0.045 - Math.max(0, gaze.x) * 0.055
+      : 1 - Math.max(0, gaze.x) * 0.045 - Math.max(0, -gaze.x) * 0.055;
 
     const cx = (isLeft ? -baseSpacingX : baseSpacingX) + gazeShiftX + (eye.offsetX || 0);
     const cy = baseY + gazeShiftY + (eye.offsetY || 0);
 
     const rx = 31 * eyeSize * (eye.widthScale ?? 1) * perspectiveScale;
     const ryMax = 31 * eyeSize * (eye.heightScale ?? 1);
-    const openness = Math.max(0, eye.openness ?? 1);
+
+    // Eyelid-gaze coordination:
+    // Looking down naturally lowers upper eyelid; looking up perks aperture open
+    const baseOpenness = Math.max(0, eye.openness ?? 1);
+    const verticalOpenMult = gaze.y > 0 ? (1 - gaze.y * 0.12) : (1 + (-gaze.y) * 0.06);
+    const openness = Math.max(0, baseOpenness * verticalOpenMult);
 
     const arch = (eye.arch ?? 0) * eyeSize;
     const innerTilt = (eye.innerTilt ?? 0) * eyeSize;
     const outerTilt = (eye.outerTilt ?? 0) * eyeSize;
-    const topFlatten = Math.min(1, Math.max(0, eye.topFlatten ?? 0));
+
+    // Downward gaze introduces natural eyelid flattening
+    const gazeTopFlatten = gaze.y > 0 ? gaze.y * 0.14 : 0;
+    const topFlatten = Math.min(1, Math.max(0, (eye.topFlatten ?? 0) + gazeTopFlatten));
     const roundness = Math.min(1, Math.max(0.25, eye.roundness ?? 0.52));
 
-    const leftCornerTilt = isLeft ? outerTilt : innerTilt;
-    const rightCornerTilt = isLeft ? innerTilt : outerTilt;
+    // Subtle eye tilt follow-through towards gaze direction
+    const gazeTilt = (isLeft ? 1 : -1) * gaze.x * 0.9 * eyeSize;
+    const leftCornerTilt = (isLeft ? outerTilt : innerTilt) + (isLeft ? gazeTilt : -gazeTilt * 0.5);
+    const rightCornerTilt = (isLeft ? innerTilt : outerTilt) + (!isLeft ? gazeTilt : -gazeTilt * 0.5);
 
     // Arch shifts corners slightly opposite to center so arches read crisply
     const cornerBaseY = -arch * 0.42;
